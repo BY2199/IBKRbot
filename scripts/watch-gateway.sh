@@ -39,5 +39,7 @@ TUNNEL_PID=$!
 sleep 2
 echo "Opening viewer..."
 open "vnc://localhost:$PORT"
+sleep 1
+osascript -e 'tell application "Screen Sharing" to activate' 2>/dev/null || true
 
 wait "$TUNNEL_PID"
