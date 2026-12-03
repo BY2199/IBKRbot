@@ -1,0 +1,82 @@
+strategy,date,symbol,entry_time,entry,stop,qty,risk_usd,pnl_usd,r_multiple,exit_reason,exits,gap,rvol,or_high,or_low
+Trend Join Long,2026-11-02,MHK,10:25,151.1302,141.57,10,95.6,-27.65,-0.29,end_of_day,15:50 10@148.59 end_of_day,3.13,2.46,,
+Trend Join Long,2026-11-02,KTB,10:55,78.8908,73.51,18,96.85,-31.65,-0.33,end_of_day,15:50 18@77.25 end_of_day,3.56,2.03,,
+Skip Opening Trap,2026-11-02,CCL,09:55,30.091,29.62,66,31.09,-2.13,-0.07,end_of_day,11:50 22@30.44 partial_0.75R; 15:50 44@29.94 end_of_day,3.4,2.15,29.95,29.63
+Skip Opening Trap,2026-11-02,MHK,10:40,147.7645,142.99,13,62.07,8.47,0.14,end_of_day,15:50 13@148.59 end_of_day,3.13,3.3,147.53,143.0
+Skip Opening Trap,2026-11-02,KTB,10:55,78.8908,74.24,21,97.67,-36.56,-0.37,end_of_day,15:50 21@77.25 end_of_day,3.56,2.03,77.805,74.25
+Skip Opening Trap + failed-breakout exit,2026-11-02,CCL,09:55,30.091,29.62,66,31.09,-2.35,-0.08,failed_breakout,11:50 22@30.44 partial_0.75R; 14:45 44@29.94 failed_breakout,3.4,2.15,29.95,29.63
+Skip Opening Trap + failed-breakout exit,2026-11-02,MHK,10:40,147.7645,142.99,13,62.07,-5.89,-0.09,failed_breakout,15:20 13@147.48 failed_breakout,3.13,3.3,147.53,143.0
+Skip Opening Trap + failed-breakout exit,2026-11-02,KTB,10:55,78.8908,74.24,21,97.67,-28.16,-0.29,failed_breakout,14:05 21@77.65 failed_breakout,3.56,2.03,77.805,74.25
+Trend Join Long,2026-11-03,EVER,10:15,27.4355,24.77,37,98.62,57.14,0.58,end_of_day,15:50 37@29.04 end_of_day,10.84,2.76,,
+Trend Join Long,2026-11-03,VOYA,10:55,104.5059,99.62,19,92.83,-26.07,-0.28,end_of_day,15:50 19@103.25 end_of_day,3.85,3.16,,
+Trend Join Long,2026-11-03,TBBB,11:35,61.6623,57.11,21,95.6,12.19,0.13,end_of_day,15:50 21@62.35 end_of_day,5.32,3.52,,
+Trend Join Long,2026-11-03,DD,12:05,154.7409,141.93,7,89.68,-5.22,-0.06,end_of_day,15:50 7@154.31 end_of_day,6.12,5.49,,
+Skip Opening Trap,2026-11-03,TBBB,10:25,60.032,57.68,33,77.62,67.57,0.87,stop_breakeven_or_trail,11:50 11@61.78 partial_0.75R; 13:35 22@62.38 stop_breakeven_or_trail,5.32,4.12,60.0,57.69
+Skip Opening Trap,2026-11-03,VOYA,11:00,104.2408,100.62,19,68.8,-21.04,-0.31,end_of_day,15:50 19@103.25 end_of_day,3.85,3.64,104.15,100.63
+Skip Opening Trap + failed-breakout exit,2026-11-03,TBBB,10:25,60.032,57.68,33,77.62,-3.65,-0.05,failed_breakout,10:30 33@59.99 failed_breakout,5.32,4.12,60.0,57.69
+Skip Opening Trap + failed-breakout exit,2026-11-03,VOYA,11:00,104.2408,100.62,19,68.8,-3.85,-0.06,failed_breakout,11:05 19@104.15 failed_breakout,3.85,3.64,104.15,100.63
+Trend Join Long,2026-11-04,DUOL,10:05,168.1576,155.43,7,89.09,-21.98,-0.25,end_of_day,15:50 7@165.33 end_of_day,26.37,16.37,,
+Trend Join Long,2026-11-04,CRCT,10:05,8.2831,6.51,56,99.29,38.3,0.39,end_of_day,15:50 56@9.01 end_of_day,17.25,23.83,,
+Trend Join Long,2026-11-04,TREX,10:05,55.7511,52.72,32,97.0,62.05,0.64,end_of_day,11:40 11@58.01 partial_0.75R; 15:50 21@57.68 end_of_day,7.9,9.0,,
+Trend Join Long,2026-11-04,ZBH,10:45,110.9522,100.33,9,95.6,-8.81,-0.09,end_of_day,15:50 9@110.22 end_of_day,9.11,4.77,,
+Trend Join Long,2026-11-04,LIVN,11:30,96.3943,88.6,12,93.53,-23.24,-0.25,end_of_day,15:50 12@94.64 end_of_day,12.72,14.53,,
+Skip Opening Trap,2026-11-04,XYZ,09:55,87.5975,83.25,22,95.65,-1.87,-0.02,end_of_day,15:50 22@87.61 end_of_day,10.53,9.33,87.1,83.26
+Skip Opening Trap + failed-breakout exit,2026-11-04,XYZ,09:55,87.5975,83.25,22,95.65,-41.24,-0.43,failed_breakout,10:00 22@85.82 failed_breakout,10.53,9.33,87.1,83.26
+Skip Opening Trap,2026-11-05,EPAM,10:00,162.1774,154.09,12,97.05,34.03,0.35,end_of_day,15:50 12@165.20 end_of_day,13.72,6.75,161.18,154.1
+Skip Opening Trap + failed-breakout exit,2026-11-05,EPAM,10:00,162.1774,154.09,12,97.05,-52.59,-0.54,failed_breakout,10:05 12@157.98 failed_breakout,13.72,6.75,161.18,154.1
+Trend Join Long,2026-11-06,FROG,10:20,99.4699,88.42,9,99.45,10.49,0.11,end_of_day,15:50 9@100.88 end_of_day,27.3,8.55,,
+Trend Join Long,2026-11-06,XERS,11:25,14.3879,13.4,101,99.78,66.62,0.67,end_of_day,15:30 34@15.13 partial_0.75R; 15:50 67@15.06 end_of_day,5.54,3.49,,
+Trend Join Long,2026-11-06,IRWD,11:45,4.4112,4.06,284,99.74,-22.66,-0.23,end_of_day,15:50 284@4.34 end_of_day,5.71,3.1,,
+Trend Join Long,2026-11-06,CYRX,11:55,19.5089,17.0,39,97.85,-19.47,-0.2,end_of_day,15:50 39@19.07 end_of_day,10.16,6.04,,
+Skip Opening Trap,2026-11-06,FROG,10:05,98.2446,89.31,11,98.28,26.79,0.27,end_of_day,15:50 11@100.88 end_of_day,27.3,9.93,97.68,89.3172
+Skip Opening Trap,2026-11-06,XERS,10:55,14.2178,13.52,140,97.7,79.67,0.82,stop_breakeven_or_trail,13:15 47@14.74 partial_0.75R; 14:40 93@14.85 stop_breakeven_or_trail,5.54,3.78,14.2062,13.5315
+Skip Opening Trap + failed-breakout exit,2026-11-06,FROG,10:05,98.2446,89.31,11,98.28,-11.43,-0.12,failed_breakout,10:35 11@97.41 failed_breakout,27.3,9.93,97.68,89.3172
+Skip Opening Trap + failed-breakout exit,2026-11-06,XERS,10:55,14.2178,13.52,140,97.7,-7.9,-0.08,failed_breakout,12:10 140@14.18 failed_breakout,5.54,3.78,14.2062,13.5315
+Trend Join Long,2026-11-09,CNH,10:05,12.8376,12.03,123,99.33,-15.13,-0.15,end_of_day,15:50 123@12.73 end_of_day,5.19,3.81,,
+Trend Join Long,2026-11-09,SGRY,10:55,26.4803,25.51,75,72.77,-11.62,-0.16,end_of_day,15:50 75@26.35 end_of_day,11.25,2.18,,
+Trend Join Long,2026-11-09,AMD,11:05,502.7306,463.53,2,78.4,15.19,0.19,end_of_day,15:50 2@511.43 end_of_day,5.42,2.01,,
+Trend Join Long,2026-11-09,GTN,11:20,5.4312,5.08,284,99.74,31.23,0.31,end_of_day,15:50 284@5.55 end_of_day,5.89,5.1,,
+Trend Join Long,2026-11-09,JHX,11:45,29.871,28.35,65,98.86,21.72,0.22,end_of_day,15:50 65@30.24 end_of_day,4.49,4.99,,
+Skip Opening Trap,2026-11-09,CNH,09:55,12.4325,12.14,160,46.8,58.75,1.26,stop_breakeven_or_trail,09:55 54@12.65 partial_0.75R; 11:00 106@12.91 stop_breakeven_or_trail,5.19,3.56,12.3499,12.15
+Skip Opening Trap,2026-11-09,JHX,10:10,29.4509,28.63,67,55.0,48.26,0.88,stop_breakeven_or_trail,13:10 23@30.06 partial_0.75R; 15:15 44@30.30 stop_breakeven_or_trail,4.49,7.33,29.365,28.64
+Skip Opening Trap,2026-11-09,TLS,11:15,6.1962,5.72,209,99.53,108.12,1.09,stop_breakeven_or_trail,12:25 70@6.55 partial_0.75R; 14:55 139@6.82 stop_breakeven_or_trail,26.24,4.97,6.18,5.7301
+Skip Opening Trap,2026-11-09,SGRY,11:15,26.1252,25.76,76,27.76,15.16,0.55,end_of_day,15:35 26@26.39 partial_0.75R; 15:50 50@26.35 end_of_day,11.25,2.33,26.092,25.77
+Skip Opening Trap,2026-11-09,GTN,11:25,5.4461,5.12,306,99.78,29.26,0.29,end_of_day,15:50 306@5.55 end_of_day,5.89,5.13,5.42,5.13
+Skip Opening Trap + failed-breakout exit,2026-11-09,CNH,09:55,12.4325,12.14,160,46.8,58.75,1.26,stop_breakeven_or_trail,09:55 54@12.65 partial_0.75R; 11:00 106@12.91 stop_breakeven_or_trail,5.19,3.56,12.3499,12.15
+Skip Opening Trap + failed-breakout exit,2026-11-09,JHX,10:10,29.4509,28.63,67,55.0,48.26,0.88,stop_breakeven_or_trail,13:10 23@30.06 partial_0.75R; 15:15 44@30.30 stop_breakeven_or_trail,4.49,7.33,29.365,28.64
+Skip Opening Trap + failed-breakout exit,2026-11-09,TLS,11:15,6.1962,5.72,209,99.53,-22.57,-0.23,failed_breakout,11:20 209@6.10 failed_breakout,26.24,4.97,6.18,5.7301
+Skip Opening Trap + failed-breakout exit,2026-11-09,SGRY,11:15,26.1252,25.76,76,27.76,15.16,0.55,end_of_day,15:35 26@26.39 partial_0.75R; 15:50 50@26.35 end_of_day,11.25,2.33,26.092,25.77
+Skip Opening Trap + failed-breakout exit,2026-11-09,GTN,11:25,5.4461,5.12,306,99.78,29.26,0.29,end_of_day,15:50 306@5.55 end_of_day,5.89,5.13,5.42,5.13
+Skip Opening Trap,2026-11-10,ASX,10:25,36.1072,35.09,55,55.95,-58.53,-1.05,stop_initial,11:45 55@35.08 stop_initial,4.39,2.11,36.09,35.095
+Skip Opening Trap + failed-breakout exit,2026-11-10,ASX,10:25,36.1072,35.09,55,55.95,-15.09,-0.27,failed_breakout,10:40 55@35.87 failed_breakout,4.39,2.11,36.09,35.095
+Trend Join Long,2026-11-11,AZTA,10:25,48.0096,43.23,20,95.59,19.41,0.2,end_of_day,15:50 20@49.09 end_of_day,15.0,3.62,,
+Skip Opening Trap,2026-11-11,AZTA,10:25,48.0096,43.66,22,95.69,21.57,0.23,end_of_day,15:50 22@49.09 end_of_day,15.0,3.62,47.72,43.67
+Skip Opening Trap + failed-breakout exit,2026-11-11,AZTA,10:25,48.0096,43.66,22,95.69,-5.26,-0.05,failed_breakout,10:30 22@47.87 failed_breakout,15.0,3.62,47.72,43.67
+Trend Join Long,2026-11-12,PTRN,10:05,22.1344,20.84,77,99.67,-102.19,-1.03,stop_initial,14:35 77@20.84 stop_initial,3.59,2.71,,
+Trend Join Long,2026-11-12,CHA,12:35,13.4527,12.42,96,99.14,2.56,0.03,end_of_day,15:50 96@13.50 end_of_day,5.43,4.31,,
+Skip Opening Trap,2026-11-12,PTRN,09:55,21.7142,21.04,92,62.03,-64.62,-1.04,stop_initial,13:20 92@21.04 stop_initial,3.59,2.44,21.69,21.055
+Skip Opening Trap + failed-breakout exit,2026-11-12,PTRN,09:55,21.7142,21.04,92,62.03,-14.95,-0.24,failed_breakout,10:25 92@21.58 failed_breakout,3.59,2.44,21.69,21.055
+Trend Join Long,2026-11-16,CNC,10:50,75.4651,73.19,26,59.15,-12.6,-0.21,end_of_day,15:50 26@75.06 end_of_day,3.89,2.01,,
+Trend Join Long,2026-11-16,HTHT,11:50,55.6461,51.56,24,98.07,-26.85,-0.27,end_of_day,15:50 24@54.62 end_of_day,3.35,3.87,,
+Trend Join Long,2026-11-17,UNFI,10:05,52.6255,50.31,38,87.99,-11.93,-0.14,end_of_day,15:50 38@52.37 end_of_day,6.18,3.8,,
+Trend Join Long,2026-11-17,ENR,12:20,27.1054,24.81,43,98.7,8.21,0.08,end_of_day,15:50 43@27.35 end_of_day,8.73,4.54,,
+Skip Opening Trap,2026-11-17,UNFI,10:10,52.7555,50.81,37,71.99,-16.48,-0.23,end_of_day,15:50 37@52.37 end_of_day,6.18,3.49,52.49,50.82
+Skip Opening Trap + failed-breakout exit,2026-11-17,UNFI,10:10,52.7555,50.81,37,71.99,-15.0,-0.21,failed_breakout,10:35 37@52.41 failed_breakout,6.18,3.49,52.49,50.82
+Trend Join Long,2026-11-19,NTSK,10:05,26.2803,24.01,44,99.89,-68.43,-0.69,end_of_day,15:50 44@24.78 end_of_day,4.11,3.57,,
+Trend Join Long,2026-11-19,P,10:45,114.6629,102.47,8,97.54,-64.91,-0.67,end_of_day,15:50 8@106.82 end_of_day,5.52,4.43,,
+Skip Opening Trap,2026-11-19,P,09:55,112.9861,103.49,10,94.96,-63.82,-0.67,end_of_day,15:50 10@106.82 end_of_day,5.52,4.06,112.24,103.5
+Skip Opening Trap + failed-breakout exit,2026-11-19,P,09:55,112.9861,103.49,10,94.96,-11.39,-0.12,failed_breakout,10:00 10@112.07 failed_breakout,5.52,4.06,112.24,103.5
+Trend Join Long,2026-11-23,KYMR,11:20,155.5611,134.59,4,83.88,-23.66,-0.28,end_of_day,15:50 4@150.19 end_of_day,19.68,16.24,,
+Skip Opening Trap,2026-11-23,KYMR,09:55,145.8077,135.94,10,98.68,73.35,0.74,stop_breakeven_or_trail,11:10 4@153.18 partial_0.75R; 11:50 6@153.67 stop_breakeven_or_trail,19.68,33.4,145.05,135.95
+Skip Opening Trap + failed-breakout exit,2026-11-23,KYMR,09:55,145.8077,135.94,10,98.68,-21.26,-0.22,failed_breakout,10:10 10@143.90 failed_breakout,19.68,33.4,145.05,135.95
+Trend Join Long,2026-11-24,ANF,10:05,173.8598,155.01,5,94.25,-28.27,-0.3,end_of_day,15:50 5@168.65 end_of_day,13.13,17.05,,
+Trend Join Long,2026-11-24,SNY,10:25,51.1702,49.79,39,53.83,22.74,0.42,end_of_day,15:50 39@51.81 end_of_day,7.6,7.53,,
+Trend Join Long,2026-11-24,DLTR,11:10,156.8214,146.35,9,94.24,-5.55,-0.06,end_of_day,15:50 9@156.45 end_of_day,7.83,5.31,,
+Trend Join Long,2026-11-24,KSS,11:25,24.775,21.92,35,99.92,15.65,0.16,end_of_day,15:50 35@25.28 end_of_day,4.58,3.82,,
+Skip Opening Trap,2026-11-24,ANF,10:10,174.7049,156.57,5,90.67,-32.49,-0.36,end_of_day,15:50 5@168.65 end_of_day,13.13,16.4,172.8,156.58
+Skip Opening Trap,2026-11-24,DLTR,10:15,155.3311,147.82,12,90.13,11.21,0.12,end_of_day,15:50 12@156.45 end_of_day,7.83,7.2,155.07,147.83
+Skip Opening Trap,2026-11-24,SNY,10:30,51.1302,50.28,39,33.16,22.52,0.68,end_of_day,15:10 13@51.76 partial_0.75R; 15:50 26@51.81 end_of_day,7.6,7.32,51.06,50.29
+Skip Opening Trap + failed-breakout exit,2026-11-24,ANF,10:10,174.7049,156.57,5,90.67,-12.2,-0.13,failed_breakout,11:15 5@172.71 failed_breakout,13.13,16.4,172.8,156.58
+Skip Opening Trap + failed-breakout exit,2026-11-24,DLTR,10:15,155.3311,147.82,12,90.13,-10.62,-0.12,failed_breakout,10:20 12@154.63 failed_breakout,7.83,7.2,155.07,147.83
+Skip Opening Trap + failed-breakout exit,2026-11-24,SNY,10:30,51.1302,50.28,39,33.16,22.52,0.68,end_of_day,15:10 13@51.76 partial_0.75R; 15:50 26@51.81 end_of_day,7.6,7.32,51.06,50.29
+Trend Join Long,2026-11-25,SNY,12:20,54.1208,52.94,36,42.51,13.22,0.31,end_of_day,15:50 36@54.55 end_of_day,3.31,2.12,,

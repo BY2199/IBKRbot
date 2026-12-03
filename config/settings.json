@@ -1,0 +1,16 @@
+{
+  "_comment": "Execution is via ib_async against IB Gateway (real stop orders). Universe scanning uses the IBKR Claude connector's screener (read-only) since it beats a hardcoded S&P 500 list. Numeric risk/sizing knobs live in .env, not here.",
+  "paper_trading": true,
+  "screener": {
+    "selector": "STK",
+    "locations": ["STK.NYSE", "STK.NASDAQ.NMS", "STK.AMEX", "STK.ARCA"],
+    "max_results": 20,
+    "saved_screener_name": "trend_join_long_gap_scan",
+    "saved_screener_id": "100",
+    "note": "Run from a Claude session (via the IBKR connector tools), not from cycle.py directly — ib_async has no screener API. cycle.py reads the shortlist this produces from state/watchlist.json."
+  },
+  "execution_model": {
+    "mode": "ib_async_direct",
+    "note": "cycle.py connects to IB Gateway via ib_async and places real orders (entry + protective STOP) directly on the paper account. No manual click-to-approve step — unlike the connector's create_order_instruction flow."
+  }
+}

@@ -1,0 +1,4 @@
+strategy,days,trades,win_rate_pct,net_pnl_usd,avg_pnl_usd,avg_win_usd,avg_loss_usd,avg_r,profit_factor,max_drawdown_usd,worst_losing_streak,commissions_usd,exit_reasons
+Trend Join Long,18,35,42.9,-161.17,-4.6,26.45,-27.89,-0.04,0.71,-299.8,4,79.2,"{'end_of_day': 34, 'stop_initial': 1}"
+Skip Opening Trap,18,23,60.9,307.19,13.36,43.2,-33.06,0.18,2.03,-181.88,3,60.5,"{'end_of_day': 15, 'stop_breakeven_or_trail': 6, 'stop_initial': 2}"
+Skip Opening Trap + failed-breakout exit,18,23,21.7,-111.45,-4.85,34.79,-15.86,0.01,0.61,-120.66,9,56.1,"{'failed_breakout': 18, 'end_of_day': 3, 'stop_breakeven_or_trail': 2}"

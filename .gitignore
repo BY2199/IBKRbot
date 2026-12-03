@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+logs/
+*.log
+.DS_Store
+state/
+backtest/data/
+docs/chat-history/
+.claude/

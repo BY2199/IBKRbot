@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.bengyu.ibkr-cycle</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/bengyu/Claude-IBKR/.venv/bin/python3</string>
+		<string>/Users/bengyu/Claude-IBKR/cycle.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>/Users/bengyu/Claude-IBKR/logs/cycle.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/bengyu/Claude-IBKR/logs/cycle.log</string>
+	<key>StartInterval</key>
+	<integer>60</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/bengyu/Claude-IBKR</string>
+</dict>
+</plist>

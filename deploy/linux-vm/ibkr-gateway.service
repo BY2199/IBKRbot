@@ -1,0 +1,23 @@
+[Unit]
+Description=IB Gateway under IBC (paper trading)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# setup-vm.sh fills this in with the actual login user (sed s/__VM_USER__/.../)
+User=__VM_USER__
+# setup-vm.sh writes this with the Gateway version it actually detected installed --
+# "-" means don't fail if it's missing yet. NOTE: %h is NOT usable here -- in a SYSTEM
+# unit (as opposed to a --user one) it resolves to the systemd manager's own home
+# (/root), not User='s home, so it has to be substituted as a literal path instead.
+EnvironmentFile=-__VM_HOME__/ibkr-gateway.env
+ExecStart=/opt/ibkr/run-ibc-gateway.sh
+Restart=always
+RestartSec=120
+# IB Gateway + Xvfb is comfortable in well under 1GB; cap it so a leak can't starve
+# the bot's own cron job on a 1GB e2-micro/Vultr box.
+MemoryMax=700M
+
+[Install]
+WantedBy=multi-user.target

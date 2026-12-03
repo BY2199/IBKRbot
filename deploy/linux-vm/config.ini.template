@@ -1,0 +1,41 @@
+# IBC settings for the Claude-IBKR paper bot, Linux VM variant.
+#
+# Same keys as ibc/config.ini.template (macOS), ported for a VM running UTC time.
+# Copy to ~/ibc/config.ini, fill in the login, then: chmod 600 ~/ibc/config.ini
+#
+# Assumes the VM's system clock is set to UTC (run: sudo timedatectl set-timezone UTC).
+# If you use a different VM timezone, recompute AutoRestartTime/ColdRestartTime below.
+
+# --- Login (paper account) ---------------------------------------------------------
+IbLoginId=
+IbPassword=
+TradingMode=paper
+
+# --- Unattended operation ------------------------------------------------------------
+# Click through the "this is a paper / non-brokerage account" warning at login.
+AcceptNonBrokerageAccountWarning=yes
+# Take over if another session for this login is already open elsewhere.
+ExistingSessionDetectedAction=primary
+# Auto-accept API connections (the bot connects from 127.0.0.1).
+AcceptIncomingConnectionAction=accept
+# The bot places orders, so the API must not be read-only.
+ReadOnlyApi=no
+# Paper Gateway API port the bot uses (src/config.py IBKR_PORT=4002).
+OverrideTwsApiPort=4002
+# On a 2FA timeout, exit; systemd restarts us. (Paper logins normally have no second
+# factor -- see ibc/README.md -- but if one ever appears, approve it on your phone
+# before the next restart attempt.)
+ReloginAfterSecondFactorAuthenticationTimeout=no
+MinimizeMainWindow=yes
+StoreSettingsOnServer=no
+# No remote IBC command server.
+CommandServerPort=0
+
+# --- Restart schedule (VM clock is UTC) ----------------------------------------------
+# Daily soft restart with no re-login, well clear of the bot's 10:00-16:00 ET trading
+# window (15:00-21:00 UTC EST / 14:00-20:00 UTC EDT). 21:30 UTC = ~1h after the latest
+# possible close.
+AutoRestartTime=09:30 PM
+# Weekly full re-login on Sunday, after IBKR's weekly reset (~Sunday 01:00 ET =
+# Sunday 05:00-06:00 UTC depending on DST). 07:00 UTC gives a safety margin.
+ColdRestartTime=07:00

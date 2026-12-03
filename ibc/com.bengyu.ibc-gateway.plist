@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bengyu.ibc-gateway</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/bengyu/Claude-IBKR/ibc/run-ibc-gateway.sh</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/bengyu/Claude-IBKR</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+    <!-- Start at login and restart whenever IBC/Gateway exits, for any reason. -->
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <!-- Wait at least 2 minutes between restarts so a bad login can't hammer IBKR. -->
+    <key>ThrottleInterval</key>
+    <integer>120</integer>
+    <!-- Gateway is a GUI (Java/Swing) app: run only in the logged-in desktop session. -->
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>StandardOutPath</key>
+    <string>/Users/bengyu/Claude-IBKR/logs/ibc-gateway.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/bengyu/Claude-IBKR/logs/ibc-gateway.err.log</string>
+</dict>
+</plist>

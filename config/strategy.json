@@ -1,0 +1,113 @@
+{
+  "name": "trend_join_long",
+  "description": "Long-only gap stocks, entered on a 15-minute opening-range breakout + retest. Adapted from humbledtrader.com's 'Trend Join Long' daily filters plus the user's opening-range rule: never trade the first candle; wait for a breakout of the first 15 minutes' range and a retest that holds. Briefly restricted 2026-12-02 to an AI-ecosystem universe (IBKR saved screener id 101, 'ai_ecosystem_universe'), then widened back to the broad market scan (screener id 100) the same day per user request, plus a fixed-include list of specific names -- see universe_filters below. The user considered and declined switching to swing (multi-day) holding for this change; day trading with the same strategy mechanics stays live, see config/strategy_swing.json for the (unwired) swing scaffold.",
+  "direction": "long_only",
+  "entry_filters": {
+    "D1_above_prior_day_high": {
+      "description": "Current price above the prior trading day's high.",
+      "source": "get_price_history (STK, step=ONE_DAY, step_count=2)"
+    },
+    "D2_above_200d_trend": {
+      "description": "Prior close above the 200-day trend. Screener uses EMA(200) as a fast proxy (lastVsEMAChangeRatio200 > 1.0); exact 200-day SMA is recomputed for shortlisted candidates from daily bars when precision matters.",
+      "screener_filter_code": "lastVsEMAChangeRatio200Above",
+      "screener_filter_value": 1.0
+    },
+    "D3_gap_pct": {
+      "description": "Gap of at least this percent from prior close.",
+      "screener_filter_code": "openGapPercAbove",
+      "screener_filter_value": 3,
+      "min_gap_pct": 3
+    },
+    "I3_relative_volume": {
+      "description": "Relative volume >= 2x, checked by the bot at entry time: today's regular-session volume so far vs the average volume over the same opening stretch of the previous 20 sessions (yfinance 5-minute bars). History: raised from 2.0 to 3.0 on 2026-12-01 after a 60-day backtest (2026-09-03 to 2026-11-25) showed 3.0x cut trades from 56 to 43 while improving win rate 62.5%->69.8%, profit factor 2.39->4.02, and max drawdown -$182->-$80 (see backtest/README.md) -- i.e. that same backtest found 2.0x strictly worse on every metric. Lowered to 1.0 for the rest of 2026-12-01's session (live, mid-session, to let LYEL qualify -- not backtest-validated), restored to 3.0x on 2026-12-02, then set back to 2.0x later the same day per user request. 2.0x is back to the PRE-backtest value the 2026-12-01 backtest specifically moved away from -- not backtest-validated at this value, expect more (and per the backtest, lower-quality) trades than at 3.0x. The IBKR screener's stVolumeVsAvg10min filter (current 10-min volume / 90-day average 10-min volume) is kept deliberately loose at 0.05 because it runs at 9:50 ET on premarket volume; it only trims dead names from the watchlist.",
+      "screener_filter_code": "stVolumeVsAvg10minAbove",
+      "screener_filter_value": 0.05128205128205128,
+      "min_relative_volume": 2.0,
+      "lookback_days": 14,
+      "lookback_days_note": "Changed from 20 to 14 on 2026-12-02 per user request (briefly set to 1 by mistake in the same conversation, then corrected to 14). Today's volume is now compared to the average over the same opening stretch of the previous 14 sessions rather than 20. Not backtest-validated at this exact value (the 60-day backtest used 20 days) but close enough to 20 that the effect should be minor -- a 14-day average is modestly more reactive to recent volume shifts and modestly noisier than 20, nothing like the 1-day version briefly in place. src/marketdata.relative_volume()'s minimum-comparable-days floor is min(5, lookback_days), so 14 behaves exactly as the old flat floor of 5 did."
+    },
+    "D4_adr_pct": {
+      "description": "Average Daily Range %: mean of (daily_high - daily_low) / daily_close over the prior `lookback_days` completed sessions (yfinance daily bars, computed in marketdata.daily_levels alongside prior_high/sma200 so it costs no extra fetch). Added 2026-12-02 per user request ('ADR>4%') alongside the semiconductor/memory/AI universe restriction -- not present before, not backtested at this value.",
+      "min_adr_pct": 4.0,
+      "lookback_days": 20
+    },
+    "D5_ema_trend": {
+      "description": "Bullish trend-alignment filter, added 2026-12-02 per user request ('moving average crossover idea -- EMA 20day and EMA 50day'): the 20-day EMA of the daily close must be above the 50-day EMA, as of the prior completed session (same timing as D2's 200-day SMA, computed in marketdata.daily_levels so it costs no extra fetch). This is a static trend-confirmation condition, not a crossover-event trigger -- it just has to be true on the day, not have just crossed. The opening-range breakout (entry_trigger below) is still the actual entry signal; this only gates which symbols are eligible, same role as D1/D2. Not backtested at this (20, 50) pairing.",
+      "ema_fast_days": 20,
+      "ema_slow_days": 50
+    },
+    "I1_above_premarket_high": {
+      "description": "Current price must be above today's premarket-session high (yfinance 5-minute bars, prepost=True, bars before 09:30 ET). Added 2026-12-02 per user request. If there's no premarket data for the symbol that day, this passes by default rather than blocking entry -- missing data isn't treated as a failed setup.",
+      "enabled": true
+    },
+    "I2_above_today_hod": {
+      "description": "Current price must be at/above today's regular-session high so far (max of rth_today's completed 5-minute bar highs). Added 2026-12-02 per user request, DISABLED the same day (also per user request) after backtesting: on 5-minute bars this compares the signal bar's own close against its own high, which is almost always False (only 2.3% of opening-range breakouts passed it in the AI-universe backtest) -- a 5-min-bar modeling artifact, not how it would behave live where current_price is a fresh ~1-minute-delayed quote that can clear a bar's high after the bar closes. Broad-universe/max-3-trades-per-day backtest comparison (60 days): WITH I2, 7 trades, net +$66, 42.9% win rate, profit factor 1.68; WITHOUT I2, 22 trades, net +$428, 63.6% win rate, profit factor 2.46 (see backtest/results/*_broad_universe_live_filters*.csv). still computed and logged every cycle (reasons['I2_above_today_hod'], reasons['today_hod_value']) for visibility, just excluded from the pass/fail gate -- src/filters.check_entry's require_i2 param, read from this 'enabled' flag via cycle.py's REQUIRE_I2.",
+      "enabled": false
+    }
+  },
+  "entry_trigger": {
+    "name": "opening_range_breakout",
+    "opening_range": "high/low of the 09:30, 09:35, 09:40 ET 5-minute bars (first 15 minutes); never traded",
+    "breakout": "a completed 5-minute bar closes above the opening-range high -- entry-eligible immediately, no retest required",
+    "retest_removed": "removed 2026-12-01 per user request: previously required a later bar to pull back near the OR high and hold before entering. Now entry triggers on the breakout bar itself (still subject to max_chase/max_range_pct below). retest_tolerance is kept only because src/filters.py's opening_range_setup still tracks a retest/failed-breakout bar for the trade log; it no longer gates entry.",
+    "failed": "after the breakout, any completed bar closing below the OR high cancels the setup for the day (only reachable if a cycle is slow to act on the breakout bar itself)",
+    "entry": "setup holding, price above the OR high and not more than max_chase x range height above it",
+    "initial_stop": "opening-range low - 0.01",
+    "retest_tolerance": 0.1,
+    "max_chase": 1.0,
+    "max_chase_note": "widened from 0.5 to 1.0 on 2026-12-01 per user request, live mid-session, to let LYEL (then at 0.92x range height above the OR high) qualify. Not backtest-validated at this value -- applies to all future candidates, not just LYEL.",
+    "max_range_pct": 10.0,
+    "check_interval": "cycle.py runs every 60s (launchd); bars are judged only once complete"
+  },
+  "universe_filters": {
+    "sector": "None -- widened back to the whole broad market on 2026-12-02 per user request ('widen the universe back to the broad market scan'), reverting the AI-ecosystem sector/market-cap/volume restriction added earlier the same day. Plus a fixed-include list of specific names the user asked to always carry regardless of sector (see always_include below) -- widening the sector scan did NOT drop those, since they were separate, explicit requests unrelated to the AI-theme restriction mechanism.",
+    "min_price_usd": 3,
+    "min_market_cap_millions": 500,
+    "min_avg_volume_shares": 50000,
+    "always_include": ["SOXL", "COHR", "SPCX", "ANT", "QBTS", "FORM", "IONQ", "RGTI", "QUBT", "IREN", "WULF"],
+    "always_include_note": "SOXL (leveraged semis ETF, contract_id 73340487) and COHR (Coherent Corp, contract_id 584127832 -- co-packaged/optical interconnects for AI datacenters, i.e. the 'CPO' theme the user asked for) are added by hand regardless of screener output -- SOXL because screener 100 excludes ETFs. SPCX (Space Exploration Technologies Corp -- SpaceX, NASDAQ, contract_id 890493863) and ANT (Anthropic PBC Class A, NASDAQ, contract_id 943990769) are both real, publicly tradable stocks -- corrected 2026-12-02 after initially (and wrongly) telling the user they were private. Kept on the always_include list after the 2026-12-02 universe-widening since the broad market scan (screener 100) will now likely pick most of these up anyway on a qualifying day, but keeping them as fixed includes guarantees they're never missed even on a day they don't gap.",
+    "recent_ipo_caveat": "SPCX and ANT are added to the watchlist now per user request ('add now, wait it out') but are CURRENTLY INERT: src/marketdata.py's daily_levels() requires 200 trading days of prior history to compute D2 (200-day SMA) and D4 (ADR), returning None below that, which makes check_entry() fail immediately (reasons['daily_history']=False) regardless of setup quality. As of 2026-12-02: SPCX has ~119 trading days (IPO'd ~June 2026, needs ~81 more -- eligible around early April 2027); ANT has ~8 trading days (IPO'd 2026-11-19, needs ~192 more -- eligible around September 2027). No code change was made to waive this -- the user explicitly chose to let them age out naturally rather than relax D2 for new listings, since that filter exists to keep out unproven/volatile names.",
+    "quantum_and_ai_datacenter_includes": "Added 2026-12-02 per user request: QBTS (D-Wave Quantum Inc, NASDAQ, contract_id 578031277), IONQ (IonQ Inc, NYSE, contract_id 517593749), RGTI (Rigetti Computing Inc, NASDAQ, contract_id 547605251), QUBT (Quantum Computing Inc, NASDAQ, contract_id 324651164) -- all genuine quantum computing names. IREN (IREN Ltd, NASDAQ, contract_id 526906130) and WULF (TeraWulf Inc, NASDAQ, contract_id 532497563) -- both bitcoin miners that pivoted to AI/GPU cloud + data center hosting, matching the user's 'AI data center builder' ask. FORM (FormFactor Inc, NASDAQ, contract_id 18416237) was also requested under 'quantum stocks' but is actually semiconductor wafer-probe-card test equipment, not quantum computing -- flagged to the user rather than silently reclassified or dropped; it's still in this list as asked. All 7 have 300 days of price history, so (unlike SPCX/ANT) they clear the D2/ADR 200-day requirement immediately, no waiting period.",
+    "note": "History: 2026-12-02 restricted this from a whole-market scan to a high-liquidity AI-ecosystem universe (IBKR screener id 101, 'ai_ecosystem_universe', market cap > $5B, 90-day avg $ volume > $5B, stockThemeIs='Artificial Intelligence'); the same day, per user request, screener id 100 ('trend_join_long_gap_scan', the ORIGINAL broad-market scan: gap>=3%, mkt cap>$500M, avg volume>500k shares, price>EMA200, ETFs excluded) was added IN ADDITION to screener 101 as a stand-in for 'S&P 500 breadth' (no direct index-membership filter exists in IBKR's screener API). Later the same day, per user request ('widen the universe back to the broad market scan'), screener 101's AI-theme/market-cap/volume restriction was DROPPED -- the live universe is now screener 100 (broad market) alone + the always_include list below, merged and de-duplicated daily. Backtested immediately after this change (see backtest/README.md and backtest/run_backtest_broad_universe_live_filters.py) with max_trades_per_day lowered to 3 (from 5), then raised back to 5 the same day after backtesting showed the 3-cap was skipping real signals (6 qualifying candidates on 2026-09-14, only 3/5 tradeable). Re-lowered to 3 (from 5) on 2026-12-02 when the account was resized from $10,000 to $5,000 NAV (real IBKR paper account net liquidation $5,464.75, total cash $5,000) -- smaller risk budget per trade makes fixed per-order commission/slippage a bigger drag, so a tighter daily cap was chosen over re-validating 5 at this size. Lowered again to 2 the same day per explicit user request, alongside raising MAX_TRADE_SIZE_USD to $2,000/trade (also per user request). Because sizing.size_position() caps each position at min(MAX_TRADE_SIZE_USD, nav * MAX_POSITION_PCT_OF_NAV/100), MAX_POSITION_PCT_OF_NAV was also raised 20%->40% so the $2,000 cap actually applies instead of being silently clamped to $1,000 (20% of $5,000) -- not something the user stated explicitly, but required for the $2,000 figure to take effect. Two trades at the full $2,000 cap would deploy 80% of NAV with no cash buffer -- this account is margin, not cash (see BuyingPower $36,431.64 vs NetLiq $5,464.75, confirmed 2026-12-02), so it is not a hard capital ceiling, but it is a real concentration-risk increase from the prior $1,000/trade setting. Current live MAX_TRADES_PER_DAY is 2, MAX_TRADE_SIZE_USD is $2,000, MAX_POSITION_PCT_OF_NAV is 40%, PORTFOLIO_VALUE_USD is $5,000 (.env). Added 2026-12-02/03 per user request: a MAX_DAILY_LOSS_PCT=2.5 day-level circuit breaker (new, there was none before) -- cycle.py's look_for_entries() now sums today's realized P&L (state.today_realized_pnl(), net of commissions, from trades_log.csv exit rows) plus unrealized P&L on open positions (mark-to-market via marketdata.current_price()) against live NAV before each entry attempt, and halts new entries for the rest of the day once the combined loss reaches 2.5% of NAV. This only gates new entries -- it does not force-close existing positions or touch their own stop-loss/trailing logic in manage_positions(). MAX_TRADES_PER_DAY raised 2->5 on 2026-12-03 per explicit user request, then reverted back to 2 the same day, also per explicit user request, after being shown the ~$10,000/183%-of-NAV exposure implication at 5 trades x $2,000 cap. MAX_RISK_PER_TRADE_PCT raised 1.0->1.3 on 2026-12-03 per explicit user request. SWING_MODE=true added 2026-12-03 per explicit user request to stop force-closing positions at end of day: entry trigger (ORB breakout), partial-profit/breakeven/trailing-stop logic, and initial-stop calc are all UNCHANGED (same as day-trading) per the user's explicit request to keep those identical -- the only things that change under SWING_MODE are (1) cycle.py's force_close_all() is skipped so positions can carry overnight/multi-day, and (2) src/ibkr.py's place_protective_stop() uses tif=GTC instead of DAY so the resting stop survives past end-of-day instead of expiring. D5 (20-day EMA > 50-day EMA, in src/filters.py, already live before this change) already serves as the higher-timeframe/daily trend-direction filter the user asked for ('4-hour or higher timeframe to find the direction') -- no new indicator was needed. Trailing-stop swing-low lookback changed 2026-12-03 per user request after being flagged: cycle.py's new _trailing_swing_low() now uses the last 3 COMPLETED DAILY bars (not 5-minute bars) when SWING_MODE is true, same -0.01 buffer as before; day-trading (SWING_MODE=false) keeps the original 5-minute-bar version unchanged. SWING_MODE reverted true->false on 2026-12-03 per explicit user request, after backtest/run_backtest_swing.py showed it wasn't a clear win on the 59-day sample (see backtest/README.md's 'Swing mode backtest' section: nearly all of swing's apparent net-P&L edge came from one still-open, unresolved trade, and its drawdown/losing-streak were both meaningfully worse than day-trading's). Live is back to force-close-at-EOD + 5-minute-bar trailing; MAX_RISK_PER_TRADE_PCT stays at 1.3% (that change wasn't reverted, only SWING_MODE). The code paths for swing mode (GTC stops, no force-close, daily-bar trailing) remain in cycle.py/src/ibkr.py/src/execution.py, gated behind SWING_MODE=false, so flipping it back to true re-enables them without further code changes."
+  },
+  "position_management": {
+    "initial_stop": "opening-range low - 0.01",
+    "risk_unit": "entry_price - initial_stop (= 1R)",
+    "partial_1": {
+      "trigger": "+0.75R",
+      "action": "sell ceil(qty / 3)",
+      "then_move_stop_to": "entry_price * 0.99"
+    },
+    "breakeven": {
+      "trigger": "+1R",
+      "action": "move stop to entry_price"
+    },
+    "trailing": {
+      "after": "breakeven reached (+1R); not after the +0.75R partial alone",
+      "action": "trail stop up to (5-minute swing low - 0.01), never move the stop down"
+    },
+    "fills": "entry_price is IBKR's actual average fill price (waits up to 15s); if the fill is at/below the initial stop the shares are sold immediately",
+    "no_failed_breakout_exit": "removed 2026-11-27: a 60-day backtest showed exiting on a close back below the range high cut net P&L from +$534 to +$73 (backtest/README.md). The stop at the range low is the only exit for a failed breakout."
+  },
+  "time_gate_et": {
+    "outside_hours": "before 09:45 (opening range forming), after the close, weekends, NYSE holidays",
+    "manage_only_am": [
+      "09:45",
+      "09:50"
+    ],
+    "entries_allowed": [
+      "09:50",
+      "11:30"
+    ],
+    "manage_only_pm": [
+      "11:30",
+      "15:51"
+    ],
+    "force_close": [
+      "15:51",
+      "16:00"
+    ],
+    "early_close_days": "force close 12:51-13:00 ET"
+  },
+  "re_entry": "each symbol is bought at most once per trading day; no re-entry after a stop-out or exit"
+}

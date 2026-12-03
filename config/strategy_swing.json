@@ -1,0 +1,71 @@
+{
+  "name": "swing_semis_ai_breakout",
+  "mode": "swing",
+  "status": "scaffold -- not wired into cycle.py yet, see README_swing.md",
+  "description": "Long-only, multi-day-hold breakout strategy for a concentrated AI/semiconductor/memory universe. Positions are meant to be held across days (not force-closed same day like trend_join_long in strategy.json). Built 2026-12-02 per user request to go from day trading to swing trading.",
+  "direction": "long_only",
+  "universe": {
+    "source": "IBKR saved screener id 101 (\"ai_ecosystem_universe\" -- shared with the live day-trading strategy's universe restriction added 2026-12-02, see strategy.json)",
+    "screener_filters": {
+      "stockThemeIs": "27 (IBKR 'Artificial Intelligence' investment theme -- widened 2026-12-02 from the narrower Technology|Semiconductors industry code, per user request to also catch AI-infra hyperscalers/software, not just chipmakers)",
+      "marketCapAbove1e6": 5000,
+      "avgUsdVolumeAbove": 5000000000,
+      "note": "marketCap units are millions (IBKR convention), so 5000 = $5B. avgUsdVolumeAbove is in raw USD, so 5000000000 = $5B average daily dollar volume over 90 days. Previewed live on 2026-12-02 with the AI theme filter, that combination returns NVDA, MU, TSLA, META, AMD, MSFT, AMZN, GOOGL, AVGO, INTC -- still a severe, intentionally small universe ('quality not quantity' + AI sector), just broader than the semiconductor-only first pass. Loosen avgUsdVolumeAbove (e.g. to 5e8 = $500M) if more candidates are wanted."
+    },
+    "always_include": ["SOXL", "COHR", "SPCX", "ANT", "QBTS", "FORM", "IONQ", "RGTI", "QUBT", "IREN", "WULF"],
+    "always_include_note": "SOXL (3x leveraged semis ETF, contract_id 73340487) and COHR (Coherent Corp, contract_id 584127832 -- the CPO/optical-interconnect name the user asked for) are forced into the watchlist regardless of screener output: SOXL is an ETF and doesn't carry an industryLike/stockThemeIs/marketCap tag the same way single-name stocks do, and COHR's own avg $ volume doesn't clear the $5B bar. SPCX (SpaceX, NASDAQ, contract_id 890493863) and ANT (Anthropic PBC, NASDAQ, contract_id 943990769) are real, publicly tradable stocks -- corrected 2026-12-02 after first wrongly telling the user they were private. All four still have to pass every entry_filter below (ADR, gap, RVOL, breakout) like any other candidate -- they're exempt from the universe screener only, not from the actual trade decision. SPCX/ANT are also currently blocked by the day-trading strategy's 200-day-history requirement for D2/ADR (see strategy.json's recent_ipo_caveat) -- this swing scaffold isn't wired up yet so that doesn't matter today, but would need the same consideration before going live. QBTS/IONQ/RGTI/QUBT (quantum computing) and IREN/WULF (bitcoin miners pivoted to AI/GPU data center hosting) were added the same day per user request -- all have 300 days of history, no waiting period. FORM (FormFactor Inc) was requested under 'quantum stocks' but is actually semiconductor test equipment, not quantum -- flagged to the user, kept in the list as asked."
+  },
+  "entry_filters": {
+    "S1_adr_pct": {
+      "description": "Average Daily Range %: mean of (daily_high - daily_low) / daily_close * 100 over the lookback window. User-specified threshold: ADR > 4%. Not an IBKR screener filter -- IBKR has no ADR% criterion, so this is computed by the bot from yfinance daily bars (see src/filters_swing.py:average_daily_range_pct).",
+      "min_adr_pct": 4.0,
+      "lookback_days": 20
+    },
+    "S2_gap_pct": {
+      "description": "Gap up from prior close on the breakout day, same convention as the day-trading strategy's D3.",
+      "min_gap_pct": 3.0
+    },
+    "S3_relative_volume": {
+      "description": "Today's full regular-session volume vs the average daily volume over the lookback window (daily bars, NOT the 5-minute time-of-day RVOL the day-trading strategy uses -- a swing entry is evaluated once near/after the close on a completed daily bar, so there is no partial-day comparison to make). 'High RVOL' per the user's request; 2.0x chosen as a starting value consistent with the bot's own tiers (documented in filters.py module docstring and prior conversation): 1.5-2x is still borderline, 2-5x is 'legitimate participation'. Not backtested -- tune after seeing live candidates.",
+      "min_relative_volume": 2.0,
+      "lookback_days": 20
+    },
+    "S4_catalyst": {
+      "description": "Informational only, like the day-trading strategy's premarket catalyst note (state.load_premarket_catalyst). 'Catalyst ideal' per user request -- never gates entry, only annotates the trade log note when one is found.",
+      "gates_entry": false
+    }
+  },
+  "entry_trigger": {
+    "name": "daily_breakout",
+    "breakout_lookback_days": 20,
+    "breakout": "today's completed daily bar closes above the high of the prior `breakout_lookback_days` daily bars",
+    "entry_timing": "evaluated once per day after the close (daily bars aren't 'completed' until then); entry order placed for the next session's open, not mid-day off a still-forming bar. This is the key structural difference from the day-trading strategy's every-60-seconds intraday loop.",
+    "max_chase": 1.0,
+    "max_chase_note": "mirrors the day-trading strategy's current max_chase (widened to 1.0 on 2026-12-01) -- how far above the breakout level price may still be chased at the next open. Same value chosen for consistency; not independently validated for swing holding periods.",
+    "initial_stop": "min(low of the breakout bar and the 2 daily bars before it) - a small buffer (0.5% of price)",
+    "re_entry": "unlike the day strategy's 'once per symbol per day' rule, a symbol can re-enter on a fresh breakout any time after a prior position in it has been fully closed -- holding period is no longer bounded by the calendar day."
+  },
+  "position_management": {
+    "stop_order_tif": "GTC",
+    "stop_order_tif_note": "CRITICAL and NOT YET IMPLEMENTED: src/ibkr.py's place_protective_stop() currently hardcodes tif=\"DAY\", which is correct for the day-trading strategy (force_close always flattens before the DAY order would expire) but WOULD LEAVE SWING POSITIONS UNPROTECTED OVERNIGHT if used as-is. Before this strategy ever places a real order, place_protective_stop needs a tif parameter so swing positions get GTC stops. See README_swing.md.",
+    "risk_unit": "entry_price - initial_stop (= 1R), same definition as the day strategy",
+    "partial_1": {
+      "trigger": "+0.75R",
+      "action": "sell ceil(qty / 3)",
+      "then_move_stop_to": "entry_price * 0.99"
+    },
+    "breakeven": {
+      "trigger": "+1R",
+      "action": "move stop to entry_price"
+    },
+    "trailing": {
+      "after": "breakeven reached (+1R)",
+      "action": "trail stop up to (recent daily swing low - buffer), recomputed once per day off daily bars -- NOT the day strategy's 5-minute swing low, which would make a multi-day hold get stopped out by ordinary intraday noise."
+    },
+    "no_force_close": "swing positions are never flattened on a clock. They exit only via the protective stop filling or a future explicit exit signal (not yet defined -- e.g. a trend-break or a max-holding-period rule). force_close_all() in cycle.py must not be applied to swing positions."
+  },
+  "max_concurrent_positions": 3,
+  "max_concurrent_positions_note": "Deliberately small ('quality not quantity' per user's own framing in this conversation) -- a 6-stock-plus-SOXL universe doesn't need or deserve more than a couple of concurrent swing holds at once.",
+  "sizing": "reuses src/sizing.py unchanged (1% NAV risk per trade, capped at 10% of NAV per position) -- no swing-specific sizing logic yet.",
+  "re_entry": "at most one open position per symbol at a time; may re-enter after a full exit on a new breakout signal (see entry_trigger.re_entry above)."
+}

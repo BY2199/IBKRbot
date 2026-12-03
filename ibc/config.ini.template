@@ -1,0 +1,37 @@
+# IBC settings for the Claude-IBKR paper bot.
+#
+# Copy to ~/ibc/config.ini, fill in the login, then:  chmod 600 ~/ibc/config.ini
+# Keys not listed here fall back to IBC's defaults. The IBC release ships a fully
+# commented config.ini; if a key below behaves differently in your IBC version,
+# that file's comments are the authority.
+
+# --- Login (paper account) ---------------------------------------------------------
+IbLoginId=
+IbPassword=
+TradingMode=paper
+
+# --- Unattended operation ------------------------------------------------------------
+# Click through the "this is a paper / non-brokerage account" warning at login.
+AcceptNonBrokerageAccountWarning=yes
+# Take over if another session for this login is already open elsewhere.
+ExistingSessionDetectedAction=primary
+# Auto-accept API connections (the bot connects from 127.0.0.1).
+AcceptIncomingConnectionAction=accept
+# The bot places orders, so the API must not be read-only.
+ReadOnlyApi=no
+# Paper Gateway API port the bot uses (src/config.py IBKR_PORT=4002).
+OverrideTwsApiPort=4002
+# On a 2FA timeout, exit; launchd restarts us.
+ReloginAfterSecondFactorAuthenticationTimeout=no
+MinimizeMainWindow=yes
+StoreSettingsOnServer=no
+# No remote IBC command server.
+CommandServerPort=0
+
+# --- Restart schedule (times are this Mac's local time, UTC+8) ----------------------
+# Daily soft restart with no re-login: 05:30 local = 4:30pm ET (EST) / 5:30pm ET (EDT),
+# after the US close and clear of the bot's 10:00-16:00 ET trading window.
+AutoRestartTime=05:30 AM
+# Weekly full re-login on Sunday, after IBKR's weekly reset (around Sunday 01:00 ET =
+# Sunday 14:00 local). 15:00 local = Sunday 02:00 ET (EST). Needs a recent IBC (3.14+).
+ColdRestartTime=15:00
