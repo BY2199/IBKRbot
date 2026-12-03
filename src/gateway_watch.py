@@ -23,6 +23,7 @@ def _load_offset():
 
 
 def _save_offset(offset):
+    CURSOR_FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = CURSOR_FILE.with_suffix(".tmp")
     with open(tmp, "w") as f:
         json.dump({"offset": offset}, f)

@@ -264,7 +264,11 @@ def look_for_entries(ib):
 
 def main():
     current_phase = time_gate.phase()
-    gateway_watch.check_restart(current_phase, log)
+    try:
+        gateway_watch.check_restart(current_phase, log)
+    except OSError as e:
+        # Non-critical watcher: never let a hiccup here block position management/entries.
+        log(f"gateway_watch.check_restart failed, continuing anyway: {e}")
     if current_phase == "outside_hours":
         # launchd runs this every minute; only note idle phases every 30 minutes.
         if time_gate.now_et().minute % 30 == 0:
