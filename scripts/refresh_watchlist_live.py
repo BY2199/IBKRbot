@@ -38,11 +38,17 @@ script's own main() only does real work once the US/Eastern clock is actually in
 TRIGGER_WINDOW below and today's watchlist isn't already written -- every other firing in
 that band is a fast, harmless no-op.
 
+Also pushes the resulting candidate list to Telegram (added 2026-12-04, same bot/chat as
+send_eod_report.py) right after writing the file, so the day's qualified watchlist shows up
+on the phone a few minutes after the open. A Telegram failure here is logged but never
+blocks the watchlist write itself, which is the part cycle.py actually depends on.
+
 Usage: python3 scripts/refresh_watchlist_live.py [--dry-run]
   --dry-run: ignore the trigger window/idempotency guard, always scan, and print the
-  candidate list instead of writing state/watchlist.json.
+  candidate list instead of writing state/watchlist.json or sending to Telegram.
 """
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -62,6 +68,9 @@ UNIVERSE_CSV = ROOT / "backtest" / "data" / "universe.csv"
 WATCHLIST_PATH = ROOT / "state" / "watchlist.json"
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
+
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 MIN_GAP_PCT = live_config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
 MIN_PRICE = live_config.STRATEGY["universe_filters"]["min_price_usd"]
@@ -146,6 +155,25 @@ def build_candidates():
     return survivors, len(universe), len(results)
 
 
+def send_telegram(text):
+    if not BOT_TOKEN or not CHAT_ID:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set in .env")
+    r = requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                       data={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"}, timeout=15)
+    r.raise_for_status()
+    body = r.json()
+    if not body.get("ok"):
+        raise RuntimeError(f"Telegram API error: {body}")
+
+
+def format_watchlist_message(candidates, date_str):
+    lines = [f"<b>Qualified Watchlist -- {date_str}</b> ({len(candidates)} candidates)"]
+    for c in candidates:
+        gap_part = f" {c['gap_pct']:+.1f}%" if c["gap_pct"] is not None else ""
+        lines.append(f"{c['symbol']}{gap_part}")
+    return "\n".join(lines)
+
+
 def main():
     dry_run = "--dry-run" in sys.argv
     now_et = datetime.now(ET)
@@ -176,6 +204,12 @@ def main():
     with open(WATCHLIST_PATH, "w") as f:
         json.dump(payload, f, indent=2)
     print(f"wrote {WATCHLIST_PATH}")
+
+    try:
+        send_telegram(format_watchlist_message(candidates, now_et.strftime("%Y-%m-%d")))
+        print("sent watchlist to Telegram")
+    except Exception as e:
+        print(f"Telegram send failed (watchlist file was still written OK): {e!r}")
 
 
 if __name__ == "__main__":
