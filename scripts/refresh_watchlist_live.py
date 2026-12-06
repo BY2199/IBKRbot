@@ -43,6 +43,12 @@ send_eod_report.py) right after writing the file, so the day's qualified watchli
 on the phone a few minutes after the open. A Telegram failure here is logged but never
 blocks the watchlist write itself, which is the part cycle.py actually depends on.
 
+Restricted to NASDAQ- and NYSE-listed common stocks (added 2026-12-07, see
+ALLOWED_EXCHANGES) -- drops AMEX, NYSE Arca-listed ETFs, OTC, and foreign-exchange
+listings. The listing exchange isn't in backtest/data/universe.csv, so this is read per
+symbol from the same Yahoo Finance chart response already fetched for gap/volume (meta
+.exchangeName), at no extra API cost.
+
 Usage: python3 scripts/refresh_watchlist_live.py [--dry-run]
   --dry-run: ignore the trigger window/idempotency guard, always scan, and print the
   candidate list instead of writing state/watchlist.json or sending to Telegram.
@@ -79,6 +85,12 @@ FIXED_INCLUDES = live_config.STRATEGY["universe_filters"]["always_include"]
 MAX_WORKERS = 6  # the VM has only 2 shared vCPUs (also running IB Gateway + cycle.py);
 # 16 concurrent threads pushed load average to 6+ and briefly destabilized SSH
 MAX_RESULTS = 40  # keep the watchlist a manageable size; cycle.py filters further anyway
+
+# Added 2026-12-07: restrict candidates to NASDAQ- and NYSE-listed common stocks (the two
+# primary US listing exchanges), excluding AMEX, NYSE Arca-listed ETFs, OTC, and foreign
+# exchanges. Yahoo's chart API meta.exchangeName short codes: NMS/NGM/NCM are the three
+# Nasdaq tiers (Global Select/Global Market/Capital Market), NYQ is the NYSE main board.
+ALLOWED_EXCHANGES = {"NMS", "NGM", "NCM", "NYQ"}
 TRIGGER_WINDOW = (dtime(9, 33), dtime(9, 58))  # ET; after the 09:30 open settles, before
 # cycle.py's 09:50 entries_allowed cutoff (a few minutes' margin either side)
 
@@ -99,14 +111,15 @@ def load_universe():
 
 
 def fetch_symbol(session, symbol):
-    """Returns {"gap_pct": float, "avg_volume": float, "price": float} or None if this
-    symbol's data couldn't be fetched/parsed cleanly."""
+    """Returns {"gap_pct": float, "avg_volume": float, "price": float, "exchange": str} or
+    None if this symbol's data couldn't be fetched/parsed cleanly."""
     try:
         r = session.get(CHART_URL.format(symbol=symbol), params={"interval": "1d", "range": "2mo"},
                          headers=HEADERS, timeout=10)
         if r.status_code != 200:
             return None
         result = r.json()["chart"]["result"][0]
+        exchange = result.get("meta", {}).get("exchangeName")
         quote = result["indicators"]["quote"][0]
         opens, closes, volumes = quote["open"], quote["close"], quote["volume"]
         rows = [(o, c, v) for o, c, v in zip(opens, closes, volumes)
@@ -119,7 +132,7 @@ def fetch_symbol(session, symbol):
             return None
         gap_pct = (today_open / prior_close - 1) * 100
         avg_volume = float(pd.Series([row[2] for row in rows[-21:-1]]).mean())  # trailing ~20 sessions
-        return {"gap_pct": gap_pct, "avg_volume": avg_volume, "price": today_open}
+        return {"gap_pct": gap_pct, "avg_volume": avg_volume, "price": today_open, "exchange": exchange}
     except Exception:
         return None
 
@@ -144,6 +157,7 @@ def build_candidates():
         {"symbol": sym, "gap_pct": round(v["gap_pct"], 2)}
         for sym, v in results.items()
         if v["gap_pct"] >= MIN_GAP_PCT and v["price"] > MIN_PRICE and v["avg_volume"] > MIN_AVG_VOLUME
+        and v["exchange"] in ALLOWED_EXCHANGES
     ]
     survivors.sort(key=lambda c: c["gap_pct"], reverse=True)
     survivors = survivors[:MAX_RESULTS]
