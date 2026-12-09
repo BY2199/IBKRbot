@@ -38,9 +38,14 @@ MAX_TRADES_PER_DAY = live_config.MAX_TRADES_PER_DAY  # 3, per 2026-12-02 request
 FIXED_INCLUDES = live_config.STRATEGY["universe_filters"]["always_include"]  # the 11 named stocks
 
 
-def run(require_i2=True):
-    strategy_name = ("Skip Opening Trap (live config, broad universe, max 3/day)" if require_i2
-                      else "Skip Opening Trap (live config, broad universe, max 3/day, no I2)")
+def run(require_i2=True, require_range_check=True, require_chase_check=True):
+    strategy_name = "Skip Opening Trap (live config, broad universe, max 3/day)"
+    if not require_i2:
+        strategy_name += ", no I2"
+    if not require_range_check:
+        strategy_name += ", no range cap"
+    if not require_chase_check:
+        strategy_name += ", no chase cap"
     daily, intraday, old_cands = bt.load()
 
     days = sorted(old_cands["date"].unique())
@@ -65,7 +70,8 @@ def run(require_i2=True):
             if sym not in rvols:
                 rvols[sym] = RVolCurrent(intraday[sym])
             sig = orb_signal_full(date, rth, pre, levels_for(daily[sym], date), rvols[sym],
-                                   require_i2=require_i2)
+                                   require_i2=require_i2, require_range_check=require_range_check,
+                                   require_chase_check=require_chase_check)
             if sig:
                 signals.append((sig[0], sym, sig, rth))
         for t, sym, (t, px, stop, extra), rth in sorted(signals, key=lambda x: x[0])[:MAX_TRADES_PER_DAY]:
@@ -125,10 +131,21 @@ def summarize(trades, cands, suffix="broad_universe_live_filters"):
 
 if __name__ == "__main__":
     require_i2 = "--no-i2" not in sys.argv
-    suffix = "broad_universe_live_filters" if require_i2 else "broad_universe_live_filters_no_i2"
-    trades, cands = run(require_i2=require_i2)
+    require_range_check = "--no-range" not in sys.argv
+    require_chase_check = "--no-chase" not in sys.argv
+    suffix_parts = ["broad_universe_live_filters"]
+    if not require_i2:
+        suffix_parts.append("no_i2")
+    if not require_range_check:
+        suffix_parts.append("no_range")
+    if not require_chase_check:
+        suffix_parts.append("no_chase")
+    suffix = "_".join(suffix_parts)
+    trades, cands = run(require_i2=require_i2, require_range_check=require_range_check,
+                         require_chase_check=require_chase_check)
     summary, df = summarize(trades, cands, suffix=suffix)
-    print(f"require_i2={require_i2}")
+    print(f"require_i2={require_i2} require_range_check={require_range_check} "
+          f"require_chase_check={require_chase_check}")
     print(f"test days: {cands['date'].min() if not cands.empty else '-'} .. "
           f"{cands['date'].max() if not cands.empty else '-'} "
           f"({cands['date'].nunique() if not cands.empty else 0} days)")

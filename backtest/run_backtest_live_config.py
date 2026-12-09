@@ -71,12 +71,15 @@ def levels_for(daily_df, date):
     }
 
 
-def orb_signal_full(date, rth, pre, lv, rvol, require_i2=True):
+def orb_signal_full(date, rth, pre, lv, rvol, require_i2=True, require_range_check=True,
+                     require_chase_check=True):
     """orb_signal from run_backtest.py, but with D4 (min_adr_pct) and I1 (premarket_high)
     actually wired into the check_entry call. require_i2=False reproduces check_entry's
     'passed' gate exactly except for I2 (still records I2/today_hod_value in extra for
     reference) -- see run_backtest_live_config.py's module docstring for why I2 is
-    expected to be an artificially strict gate on 5-minute bars."""
+    expected to be an artificially strict gate on 5-minute bars. require_range_check=False /
+    require_chase_check=False (added 2026-12-09) likewise exclude the OR-too-wide cap and
+    the chase-distance cap from the pass/fail gate while still logging their values."""
     if lv is None or rth.empty:
         return None
     from src import time_gate
@@ -90,7 +93,8 @@ def orb_signal_full(date, rth, pre, lv, rvol, require_i2=True):
         upto = rth.iloc[:k + 1]
         px = float(upto["close"].iloc[-1])
         r = filters.check_entry(lv, upto, px, MIN_GAP, ORB_CFG, t, min_adr_pct=MIN_ADR,
-                                 premarket_high=pre_high)
+                                 premarket_high=pre_high, require_range_check=require_range_check,
+                                 require_chase_check=require_chase_check)
         if r.reasons.get("orb", {}).get("state") == "failed":
             return None
         passed = r.passed if require_i2 else all([
@@ -129,8 +133,14 @@ class RVolCurrent(bt.RVol):
         return today / (sum(prior) / len(prior))
 
 
-def run(require_i2=True):
-    strategy_name = "Skip Opening Trap (live config)" if require_i2 else "Skip Opening Trap (live config, no I2)"
+def run(require_i2=True, require_range_check=True, require_chase_check=True):
+    strategy_name = "Skip Opening Trap (live config)"
+    if not require_i2:
+        strategy_name += ", no I2"
+    if not require_range_check:
+        strategy_name += ", no range cap"
+    if not require_chase_check:
+        strategy_name += ", no chase cap"
     daily, intraday, _old_cands = bt.load()
     rvols, trades = {}, []
 
@@ -155,7 +165,8 @@ def run(require_i2=True):
             if sym not in rvols:
                 rvols[sym] = RVolCurrent(intraday[sym])
             sig = orb_signal_full(date, rth, pre, levels_for(daily[sym], date), rvols[sym],
-                                   require_i2=require_i2)
+                                   require_i2=require_i2, require_range_check=require_range_check,
+                                   require_chase_check=require_chase_check)
             cand_rows.append({"date": date, "symbol": sym})
             if sig:
                 t, px, stop, extra = sig
@@ -215,10 +226,21 @@ def summarize(trades, cands, suffix="live_config"):
 
 if __name__ == "__main__":
     require_i2 = "--no-i2" not in sys.argv
-    suffix = "live_config" if require_i2 else "live_config_no_i2"
-    trades, cands = run(require_i2=require_i2)
+    require_range_check = "--no-range" not in sys.argv
+    require_chase_check = "--no-chase" not in sys.argv
+    suffix_parts = ["live_config"]
+    if not require_i2:
+        suffix_parts.append("no_i2")
+    if not require_range_check:
+        suffix_parts.append("no_range")
+    if not require_chase_check:
+        suffix_parts.append("no_chase")
+    suffix = "_".join(suffix_parts)
+    trades, cands = run(require_i2=require_i2, require_range_check=require_range_check,
+                         require_chase_check=require_chase_check)
     summary, df = summarize(trades, cands, suffix=suffix)
-    print(f"require_i2={require_i2}")
+    print(f"require_i2={require_i2} require_range_check={require_range_check} "
+          f"require_chase_check={require_chase_check}")
     print(f"test days: {cands['date'].min() if not cands.empty else '-'} .. "
           f"{cands['date'].max() if not cands.empty else '-'} "
           f"({cands['date'].nunique() if not cands.empty else 0} days)")
