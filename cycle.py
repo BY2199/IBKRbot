@@ -17,6 +17,8 @@ from src import config, state, time_gate, filters, sizing, ibkr, marketdata, exe
 MIN_RVOL = config.STRATEGY["entry_filters"]["I3_relative_volume"]["min_relative_volume"]
 RVOL_LOOKBACK_DAYS = config.STRATEGY["entry_filters"]["I3_relative_volume"].get("lookback_days", 20)
 REQUIRE_I2 = config.STRATEGY["entry_filters"]["I2_above_today_hod"].get("enabled", True)
+REQUIRE_RANGE_CHECK = config.STRATEGY["entry_trigger"].get("max_range_pct_enabled", True)
+REQUIRE_CHASE_CHECK = config.STRATEGY["entry_trigger"].get("max_chase_enabled", True)
 
 
 def log(msg):
@@ -215,7 +217,9 @@ def look_for_entries(ib):
             # Cheap first pass on the latest (still forming) bar's close; only a stock whose
             # setup is ready gets a fresh 1-minute quote and the volume check.
             result = filters.check_entry(levels, rth_today, float(rth_today["close"].iloc[-1]),
-                                         min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2)
+                                         min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
+                                         require_range_check=REQUIRE_RANGE_CHECK,
+                                         require_chase_check=REQUIRE_CHASE_CHECK)
             orb = result.reasons.get("orb", {})
             if orb.get("state") not in ("broken_out", "retest_held"):
                 log(f"{symbol}: {orb.get('state', 'no data')} "
@@ -226,7 +230,9 @@ def look_for_entries(ib):
             current_price = marketdata.current_price(symbol)
             pm_high = marketdata.premarket_high(symbol)
             result = filters.check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now,
-                                         min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2)
+                                         min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2,
+                                         require_range_check=REQUIRE_RANGE_CHECK,
+                                         require_chase_check=REQUIRE_CHASE_CHECK)
             if result.passed:
                 rvol, rvol_info = marketdata.relative_volume(symbol, RVOL_LOOKBACK_DAYS)
                 result = filters.apply_relative_volume(result, rvol, MIN_RVOL)

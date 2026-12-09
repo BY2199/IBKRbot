@@ -56,7 +56,10 @@
     "retest_tolerance": 0.1,
     "max_chase": 1.0,
     "max_chase_note": "widened from 0.5 to 1.0 on 2026-12-01 per user request, live mid-session, to let LYEL (then at 0.92x range height above the OR high) qualify. Not backtest-validated at this value -- applies to all future candidates, not just LYEL.",
+    "max_chase_enabled": true,
     "max_range_pct": 10.0,
+    "max_range_pct_enabled": true,
+    "disabled_checks_note": "max_chase_enabled and max_range_pct_enabled were set false 2026-12-09 per user request to test disabling them (src/filters.check_entry supports require_range_check/require_chase_check, same enable/disable pattern as I2_above_today_hod.enabled -- it still computes and logs not_chasing/OR_range_not_too_wide either way, just stops gating entry on them). Re-ran immediately on the broad-universe/59-day backtest (backtest/run_backtest_broad_universe_live_filters.py --no-i2 vs --no-i2 --no-range --no-chase): disabling both let 7 more marginal trades through (24->31) but net P&L fell 546.72->534.59, win rate 66.7%->61.3%, avg R 0.25->0.19, profit factor 2.86->2.26 (more commission drag on lower-quality trades, same max drawdown). Reverted both back to true the same day based on that result -- not a net improvement, so left on live. The code/config toggles stay in place (same as I2's enabled flag) in case a different universe or threshold combination is worth re-testing later.",
     "check_interval": "cycle.py runs every 60s (launchd); bars are judged only once complete"
   },
   "universe_filters": {

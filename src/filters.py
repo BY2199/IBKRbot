@@ -88,7 +88,8 @@ def opening_range_setup(rth_today, now, retest_tolerance=0.10):
 
 
 def check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now, min_adr_pct=None,
-                 premarket_high=None, require_i2=True):
+                 premarket_high=None, require_i2=True, require_range_check=True,
+                 require_chase_check=True):
     """levels: {'prior_high', 'prior_close', 'sma200', 'adr_pct'} for this symbol, or None
     if there isn't enough daily history. min_adr_pct: D4, added 2026-12-02 -- pass None to
     skip the check (keeps this usable without the field for callers/tests that don't set
@@ -100,8 +101,13 @@ def check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now, min
     comparison, consistent with I2 being hard to satisfy on 5-minute bars in a way that
     doesn't reflect the live bot's fresh-tick current_price (see backtest/README.md and
     backtest/run_backtest_live_config.py's docstring). I2/today_hod are still computed and
-    logged either way; require_i2=False just excludes I2 from the pass/fail gate. Returns
-    FilterResult; on success reasons also carries 'initial_stop' (OR low - 0.01)."""
+    logged either way; require_i2=False just excludes I2 from the pass/fail gate.
+    require_range_check (OR_range_not_too_wide, max_range_pct) and require_chase_check
+    (not_chasing, max_chase) default to True (unchanged live behavior); set either False to
+    exclude it from the pass/fail gate while still computing and logging its value -- same
+    pattern as require_i2, added 2026-12-09 per user request to test disabling the
+    opening-range-width cap and the chase-distance cap. Returns FilterResult; on success
+    reasons also carries 'initial_stop' (OR low - 0.01)."""
     reasons = {}
     if not levels:
         reasons["daily_history"] = False
@@ -142,8 +148,9 @@ def check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now, min
         reasons["OR_range_not_too_wide"] = range_pct <= orb_cfg.get("max_range_pct", 10.0)
         reasons["above_or_high"] = current_price > or_high
         reasons["not_chasing"] = current_price <= or_high + orb_cfg.get("max_chase", 0.5) * height
-        entry_ok = (reasons["OR_range_not_too_wide"] and reasons["above_or_high"]
-                    and reasons["not_chasing"])
+        entry_ok = (reasons["above_or_high"]
+                    and (reasons["OR_range_not_too_wide"] or not require_range_check)
+                    and (reasons["not_chasing"] or not require_chase_check))
         reasons["initial_stop"] = round(orb["or_low"] - 0.01, 2)
     reasons["ORB_entry"] = entry_ok
 

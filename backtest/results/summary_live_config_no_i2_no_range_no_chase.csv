@@ -1,0 +1,2 @@
+strategy,days,trades,win_rate_pct,net_pnl_usd,avg_pnl_usd,avg_r,profit_factor,max_drawdown_usd,worst_losing_streak,exit_reasons,trades_by_symbol
+"Skip Opening Trap (live config), no I2, no range cap, no chase cap",62,1,100.0,32.52,32.52,0.38,,0.0,0,{'end_of_day': 1},{'FORM': 1}

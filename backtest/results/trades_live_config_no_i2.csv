@@ -1,2 +1,2 @@
 strategy,date,symbol,entry_time,entry,stop,qty,risk_usd,pnl_usd,r_multiple,exit_reason,exits,gap,rvol,or_high,or_low,adr_pct,ema20,ema50,premarket_high,today_hod
-"Skip Opening Trap (live config, no I2)",2026-09-30,FORM,09:50,146.7393,140.13,13,85.92,32.52,0.38,end_of_day,15:50 13@149.41 end_of_day,4.43,2.93,145.58,140.1383,4.76,119.5899,116.7186,142.6,148.07000732421875
+"Skip Opening Trap (live config), no I2",2026-09-30,FORM,09:50,146.7393,140.13,13,85.92,32.52,0.38,end_of_day,15:50 13@149.41 end_of_day,4.43,2.93,145.58,140.1383,4.76,119.5899,116.7186,142.6,148.07000732421875
