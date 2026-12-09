@@ -12,13 +12,21 @@ import math
 import sys
 from datetime import datetime
 
-from src import config, state, time_gate, filters, sizing, ibkr, marketdata, execution, exits, gateway_watch
+from src import (config, state, time_gate, filters, filters_orb_vwap, sizing, ibkr, marketdata,
+                  execution, exits, gateway_watch)
 
-MIN_RVOL = config.STRATEGY["entry_filters"]["I3_relative_volume"]["min_relative_volume"]
-RVOL_LOOKBACK_DAYS = config.STRATEGY["entry_filters"]["I3_relative_volume"].get("lookback_days", 20)
-REQUIRE_I2 = config.STRATEGY["entry_filters"]["I2_above_today_hod"].get("enabled", True)
-REQUIRE_RANGE_CHECK = config.STRATEGY["entry_trigger"].get("max_range_pct_enabled", True)
-REQUIRE_CHASE_CHECK = config.STRATEGY["entry_trigger"].get("max_chase_enabled", True)
+STRATEGY_MODE = config.STRATEGY_MODE  # "skip_opening_trap" (default) or "orb_vwap" -- src/config.py
+
+if STRATEGY_MODE == "orb_vwap":
+    ORB_VWAP_CFG = config.STRATEGY_ORB_VWAP
+    MIN_RVOL = ORB_VWAP_CFG["entry_filters"]["V4_relative_volume"]["min_relative_volume"]
+    RVOL_LOOKBACK_DAYS = ORB_VWAP_CFG["entry_filters"]["V4_relative_volume"].get("lookback_days", 20)
+else:
+    MIN_RVOL = config.STRATEGY["entry_filters"]["I3_relative_volume"]["min_relative_volume"]
+    RVOL_LOOKBACK_DAYS = config.STRATEGY["entry_filters"]["I3_relative_volume"].get("lookback_days", 20)
+    REQUIRE_I2 = config.STRATEGY["entry_filters"]["I2_above_today_hod"].get("enabled", True)
+    REQUIRE_RANGE_CHECK = config.STRATEGY["entry_trigger"].get("max_range_pct_enabled", True)
+    REQUIRE_CHASE_CHECK = config.STRATEGY["entry_trigger"].get("max_chase_enabled", True)
 
 
 def log(msg):
@@ -40,6 +48,23 @@ def _trailing_swing_low(symbol):
     if len(intraday) < 2:
         return None
     return float(intraday["low"].tail(3).min()) - 0.01
+
+
+def _session_vwap(symbol):
+    """Current session VWAP-so-far for the orb_vwap strategy's runner trail/exit
+    (docs/STRATEGY_ORB_VWAP.md's position_management.runner_trail). Uses the live tick
+    current_price against this (continuously updated as later bars form), the same way
+    manage_positions already checks live price against R-multiple thresholds rather than
+    waiting for a bar to fully close -- a deliberate simplification vs. the backtest's
+    bar-close-only VWAP check (backtest/run_backtest_orb_vwap.simulate_exits_vwap), same
+    kind of live/backtest gap already documented for I2 in docs/STRATEGY.md."""
+    rth_today = filters.today_rth_bars(marketdata.intraday_bars(symbol, include_premarket=False))
+    if rth_today.empty:
+        return None
+    vwap = marketdata.intraday_vwap(rth_today)
+    if vwap.empty or math.isnan(vwap.iloc[-1]):
+        return None
+    return float(vwap.iloc[-1])
 
 
 def manage_positions(ib):
@@ -88,30 +113,71 @@ def manage_positions(ib):
 
         stop_trade = open_trades.get(pos.get("stop_order_id"))
         new_stop = None
+        position_closed = False
+        strategy_mode = pos.get("strategy", "skip_opening_trap")
 
-        if not pos.get("partial_taken") and r_multiple >= 0.75:
-            sell_qty = math.ceil(pos["quantity_remaining"] / 3)
-            filled, fill_px = exits.sell(ib, contract, symbol, pos, sell_qty, "PARTIAL",
-                                         f"+0.75R partial (quote {current_price:.2f})", log)
-            # Assume the market order filled in full if the fill is just late (logged later).
-            pos["quantity_remaining"] -= filled if fill_px is not None else sell_qty
-            pos["partial_taken"] = True
-            new_stop = round(entry_price * 0.99, 2)
-            log(f"{symbol}: took partial ({sell_qty} sh"
-                f"{f' @ {fill_px:.2f}' if fill_px is not None else ''}), moving stop to {new_stop:.2f}")
+        if strategy_mode == "orb_vwap":
+            # docs/STRATEGY_ORB_VWAP.md position_management: +1R sell half -> breakeven,
+            # +2R sell half of what's left -> stop to +1R, then trail/exit on VWAP.
+            if not pos.get("partial_taken") and r_multiple >= 1.0:
+                sell_qty = math.ceil(pos["quantity_remaining"] / 2)
+                filled, fill_px = exits.sell(ib, contract, symbol, pos, sell_qty, "PARTIAL",
+                                             f"+1R partial (quote {current_price:.2f})", log)
+                pos["quantity_remaining"] -= filled if fill_px is not None else sell_qty
+                pos["partial_taken"] = True
+                new_stop = entry_price
+                log(f"{symbol}: took +1R partial ({sell_qty} sh"
+                    f"{f' @ {fill_px:.2f}' if fill_px is not None else ''}), moving stop to breakeven")
 
-        # +1R: stop to breakeven. The flag (not a price comparison) records it, so a fill
-        # price with more than 2 decimals can't make this fire again every cycle.
-        if r_multiple >= 1.0 and not pos.get("breakeven_reached"):
-            pos["breakeven_reached"] = True
-            new_stop = max(new_stop or 0, entry_price)
-            log(f"{symbol}: +1R reached, stop to breakeven")
+            if pos.get("partial_taken") and not pos.get("partial2_taken") and r_multiple >= 2.0:
+                sell_qty = math.ceil(pos["quantity_remaining"] / 2)
+                filled, fill_px = exits.sell(ib, contract, symbol, pos, sell_qty, "PARTIAL",
+                                             f"+2R partial (quote {current_price:.2f})", log)
+                pos["quantity_remaining"] -= filled if fill_px is not None else sell_qty
+                pos["partial2_taken"] = True
+                new_stop = max(new_stop or 0, round(entry_price + r_unit, 2))
+                log(f"{symbol}: took +2R partial ({sell_qty} sh"
+                    f"{f' @ {fill_px:.2f}' if fill_px is not None else ''}), moving stop to +1R")
 
-        # Trailing starts only once breakeven has been reached (strategy.json "trailing.after").
-        elif pos.get("breakeven_reached"):
-            swing_low = _trailing_swing_low(symbol)
-            if swing_low is not None and swing_low > pos["current_stop"]:
-                new_stop = swing_low
+            if pos.get("partial2_taken") and pos["quantity_remaining"] > 0:
+                vwap = _session_vwap(symbol)
+                if vwap is not None and current_price < vwap:
+                    filled, fill_px = exits.sell(ib, contract, symbol, pos, pos["quantity_remaining"],
+                                                 "EXIT", f"below VWAP {vwap:.2f} (quote {current_price:.2f})", log)
+                    log(f"{symbol}: price below VWAP, exiting runner ({pos['quantity_remaining']} sh"
+                        f"{f' @ {fill_px:.2f}' if fill_px is not None else ''})")
+                    del positions[symbol]
+                    position_closed = True
+                elif vwap is not None:
+                    new_stop = max(new_stop or 0, round(vwap - 0.01, 2))
+
+        else:
+            if not pos.get("partial_taken") and r_multiple >= 0.75:
+                sell_qty = math.ceil(pos["quantity_remaining"] / 3)
+                filled, fill_px = exits.sell(ib, contract, symbol, pos, sell_qty, "PARTIAL",
+                                             f"+0.75R partial (quote {current_price:.2f})", log)
+                # Assume the market order filled in full if the fill is just late (logged later).
+                pos["quantity_remaining"] -= filled if fill_px is not None else sell_qty
+                pos["partial_taken"] = True
+                new_stop = round(entry_price * 0.99, 2)
+                log(f"{symbol}: took partial ({sell_qty} sh"
+                    f"{f' @ {fill_px:.2f}' if fill_px is not None else ''}), moving stop to {new_stop:.2f}")
+
+            # +1R: stop to breakeven. The flag (not a price comparison) records it, so a fill
+            # price with more than 2 decimals can't make this fire again every cycle.
+            if r_multiple >= 1.0 and not pos.get("breakeven_reached"):
+                pos["breakeven_reached"] = True
+                new_stop = max(new_stop or 0, entry_price)
+                log(f"{symbol}: +1R reached, stop to breakeven")
+
+            # Trailing starts only once breakeven has been reached (strategy.json "trailing.after").
+            elif pos.get("breakeven_reached"):
+                swing_low = _trailing_swing_low(symbol)
+                if swing_low is not None and swing_low > pos["current_stop"]:
+                    new_stop = swing_low
+
+        if position_closed:
+            continue
 
         if new_stop is not None:
             new_stop = round(new_stop, 2)
@@ -194,9 +260,10 @@ def look_for_entries(ib):
         return
 
     entered_today = state.symbols_entered_today(today_str)
-    min_gap_pct = config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
-    min_adr_pct = config.STRATEGY["entry_filters"]["D4_adr_pct"]["min_adr_pct"]
-    orb_cfg = config.STRATEGY["entry_trigger"]
+    if STRATEGY_MODE != "orb_vwap":
+        min_gap_pct = config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
+        min_adr_pct = config.STRATEGY["entry_filters"]["D4_adr_pct"]["min_adr_pct"]
+        orb_cfg = config.STRATEGY["entry_trigger"]
 
     for cand in candidates:
         if trades_today >= config.MAX_TRADES_PER_DAY:
@@ -214,32 +281,54 @@ def look_for_entries(ib):
                 log(f"{symbol}: no bars today yet")
                 continue
             now = time_gate.now_et()
-            # Cheap first pass on the latest (still forming) bar's close; only a stock whose
-            # setup is ready gets a fresh 1-minute quote and the volume check.
-            result = filters.check_entry(levels, rth_today, float(rth_today["close"].iloc[-1]),
-                                         min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
-                                         require_range_check=REQUIRE_RANGE_CHECK,
-                                         require_chase_check=REQUIRE_CHASE_CHECK)
-            orb = result.reasons.get("orb", {})
-            if orb.get("state") not in ("broken_out", "retest_held"):
-                log(f"{symbol}: {orb.get('state', 'no data')} "
-                    f"OR {orb.get('or_low')}-{orb.get('or_high')} gap={result.reasons.get('gap_pct_value')} "
-                    f"adr={result.reasons.get('adr_pct_value')}")
-                continue
 
-            current_price = marketdata.current_price(symbol)
-            pm_high = marketdata.premarket_high(symbol)
-            result = filters.check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now,
-                                         min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2,
-                                         require_range_check=REQUIRE_RANGE_CHECK,
-                                         require_chase_check=REQUIRE_CHASE_CHECK)
-            if result.passed:
+            if STRATEGY_MODE == "orb_vwap":
+                # Cheap first pass on the latest (still forming) bar's close, no RVOL fetch
+                # yet -- same optimization as skip_opening_trap below.
+                cheap = filters_orb_vwap.check_entry_vwap(
+                    levels, rth_today, float(rth_today["close"].iloc[-1]), ORB_VWAP_CFG, now, require_rvol=False)
+                setup = cheap.reasons.get("setup", {})
+                if setup.get("state") not in ("broken_out", "pullback_reclaimed"):
+                    log(f"{symbol}: {setup.get('state', 'no data')} "
+                        f"OR {setup.get('or_low')}-{setup.get('or_high')} gap={cheap.reasons.get('gap_pct_value')} "
+                        f"adr={cheap.reasons.get('adr_pct_value')}")
+                    continue
+
+                current_price = marketdata.current_price(symbol)
                 rvol, rvol_info = marketdata.relative_volume(symbol, RVOL_LOOKBACK_DAYS)
-                result = filters.apply_relative_volume(result, rvol, MIN_RVOL)
+                result = filters_orb_vwap.check_entry_vwap(
+                    levels, rth_today, current_price, ORB_VWAP_CFG, now, rvol=rvol)
                 result.reasons["rvol_detail"] = rvol_info
-            log(f"{symbol}: {orb.get('state')}, price {current_price:.2f}: {result.reasons}")
-            if not result.passed:
-                continue
+                log(f"{symbol}: {setup.get('state')}, price {current_price:.2f}: {result.reasons}")
+                if not result.passed:
+                    continue
+            else:
+                # Cheap first pass on the latest (still forming) bar's close; only a stock whose
+                # setup is ready gets a fresh 1-minute quote and the volume check.
+                result = filters.check_entry(levels, rth_today, float(rth_today["close"].iloc[-1]),
+                                             min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
+                                             require_range_check=REQUIRE_RANGE_CHECK,
+                                             require_chase_check=REQUIRE_CHASE_CHECK)
+                orb = result.reasons.get("orb", {})
+                if orb.get("state") not in ("broken_out", "retest_held"):
+                    log(f"{symbol}: {orb.get('state', 'no data')} "
+                        f"OR {orb.get('or_low')}-{orb.get('or_high')} gap={result.reasons.get('gap_pct_value')} "
+                        f"adr={result.reasons.get('adr_pct_value')}")
+                    continue
+
+                current_price = marketdata.current_price(symbol)
+                pm_high = marketdata.premarket_high(symbol)
+                result = filters.check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now,
+                                             min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2,
+                                             require_range_check=REQUIRE_RANGE_CHECK,
+                                             require_chase_check=REQUIRE_CHASE_CHECK)
+                if result.passed:
+                    rvol, rvol_info = marketdata.relative_volume(symbol, RVOL_LOOKBACK_DAYS)
+                    result = filters.apply_relative_volume(result, rvol, MIN_RVOL)
+                    result.reasons["rvol_detail"] = rvol_info
+                log(f"{symbol}: {orb.get('state')}, price {current_price:.2f}: {result.reasons}")
+                if not result.passed:
+                    continue
         except Exception as e:  # one bad symbol (yfinance hiccup) must not stop the others
             log(f"{symbol}: skipped, data error: {e!r}")
             continue
@@ -251,14 +340,22 @@ def look_for_entries(ib):
             continue
 
         contract = ibkr.qualify_stock(ib, symbol)
-        orb = result.reasons["orb"]
-        note = (f"ORB breakout {orb.get('breakout_bar')} OR {orb['or_low']}-{orb['or_high']} "
-                f"gap={result.reasons.get('gap_pct_value')} rvol={result.reasons.get('rvol_value')}")
+        if STRATEGY_MODE == "orb_vwap":
+            setup = result.reasons["setup"]
+            note = (f"ORB+VWAP {setup.get('state')} OR {setup['or_low']}-{setup['or_high']} "
+                    f"vwap={setup.get('vwap_at_signal')} gap={result.reasons.get('gap_pct_value')} "
+                    f"rvol={result.reasons.get('rvol_value')}")
+            extra = {"strategy": "orb_vwap", "or_high": setup["or_high"], "or_low": setup["or_low"]}
+        else:
+            orb = result.reasons["orb"]
+            note = (f"ORB breakout {orb.get('breakout_bar')} OR {orb['or_low']}-{orb['or_high']} "
+                    f"gap={result.reasons.get('gap_pct_value')} rvol={result.reasons.get('rvol_value')}")
+            extra = {"strategy": "skip_opening_trap", "or_high": orb["or_high"], "or_low": orb["or_low"]}
         catalyst_info = state.load_premarket_catalyst(symbol, today_str)
         if catalyst_info and catalyst_info.get("catalyst"):
             note += f"; catalyst: {catalyst_info['catalyst']}"
         pos = execution.enter_position(ib, contract, symbol, qty, current_price, initial_stop, note, log,
-                                       extra={"or_high": orb["or_high"], "or_low": orb["or_low"]})
+                                       extra=extra)
         trades_today += 1
         if pos is not None:
             positions[symbol] = pos

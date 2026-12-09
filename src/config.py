@@ -37,6 +37,12 @@ MAX_POSITION_PCT_OF_NAV = _env_float("MAX_POSITION_PCT_OF_NAV", 10.0)
 MAX_DAILY_LOSS_PCT = _env_float("MAX_DAILY_LOSS_PCT", 3.0)
 SWING_MODE = _env_bool("SWING_MODE", False)
 
+STRATEGY_MODE = os.environ.get("STRATEGY_MODE", "skip_opening_trap").strip()
+if STRATEGY_MODE not in ("skip_opening_trap", "orb_vwap"):
+    raise RuntimeError(
+        f"Unknown STRATEGY_MODE={STRATEGY_MODE!r} in .env -- expected 'skip_opening_trap' "
+        f"(default, docs/STRATEGY.md) or 'orb_vwap' (docs/STRATEGY_ORB_VWAP.md).")
+
 if not PAPER_TRADING and IBKR_PORT in (4002, 7497):
     raise RuntimeError(
         "PAPER_TRADING is false but IBKR_PORT looks like a paper port (4002/7497). "
@@ -55,6 +61,7 @@ def _load_json(path):
 
 
 STRATEGY = _load_json("config/strategy.json")
+STRATEGY_ORB_VWAP = _load_json("config/strategy_orb_vwap.json")
 SETTINGS = _load_json("config/settings.json")
 
 STATE_DIR = ROOT / "state"

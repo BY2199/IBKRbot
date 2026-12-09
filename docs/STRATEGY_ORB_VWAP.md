@@ -1,11 +1,13 @@
-# Strategy: ORB + VWAP Momentum (unwired scaffold)
+# Strategy: ORB + VWAP Momentum
 
-Status: **not live, not called from `cycle.py`** — same status as `config/strategy_swing.json` /
-`src/filters_swing.py`. This is a second day-trading strategy, synthesized from
-publicly-documented momentum/gap-trading practice (opening-range breakout, VWAP as the
-volume-weighted confirmation/trailing reference, scaled profit-taking) rather than adapted
-from the live "Skip Opening Trap" config. It exists to be backtested and compared against
-the live strategy, not to replace it.
+Status: **wired into `cycle.py`, selectable via `STRATEGY_MODE=orb_vwap` in `.env`**
+(2026-12-09, per user request, after the backtest results below). `STRATEGY_MODE` defaults
+to `skip_opening_trap` (the original live strategy) if unset, so this is opt-in, not a
+replacement — see "Activating this on the live bot" below for how to actually switch it
+on. This is a second day-trading strategy, synthesized from publicly-documented
+momentum/gap-trading practice (opening-range breakout, VWAP as the volume-weighted
+confirmation/trailing reference, scaled profit-taking) rather than adapted from
+"Skip Opening Trap".
 
 Files: [`config/strategy_orb_vwap.json`](../config/strategy_orb_vwap.json) (the spec, in
 the same schema style as `config/strategy.json`), [`src/filters_orb_vwap.py`](../src/filters_orb_vwap.py)
@@ -143,10 +145,28 @@ sweep (e.g. RVOL∈{2,3,4,5}x × ADR∈{3,4,5}%) on this same broad data, specif
 on drawdown relative to this account's $5,000 size rather than raw net P&L, would be the
 natural next step if this is worth pursuing further.
 
-## What would be needed before this could go live
+## Activating this on the live bot
 
-Same checklist `README_swing.md` gives for the swing scaffold: wire `check_entry_vwap`
-into `cycle.py` behind its own flag (e.g. `STRATEGY_MODE=orb_vwap`), give it its own IBKR
-saved screener (or reuse screener 100 and apply V1–V4 in Python like the live strategy
-does for I3), and backtest it properly first. None of that is done here — this is the
-spec + a working backtest harness to evaluate it with, nothing more.
+Set `STRATEGY_MODE=orb_vwap` in `.env` (default, if unset, is `skip_opening_trap` — no
+behavior change). `cycle.py` reads this once at import time via `src/config.py`'s
+`STRATEGY_MODE`, and both `look_for_entries()` and `manage_positions()` branch on it:
+
+- **Entries**: uses `src/filters_orb_vwap.check_entry_vwap` against the same
+  `state/watchlist.json` candidates (screener 100's broad gap scan isn't ORB+VWAP-aware —
+  V1–V4 are still just applied in Python, same pattern the live strategy already uses for
+  I3; see the `universe` note in `config/strategy_orb_vwap.json`).
+- **Exits**: a per-position `strategy` field (`"orb_vwap"` or `"skip_opening_trap"`, set
+  at entry) picks the right exit rules in `manage_positions()`, so a position opened
+  before a mode switch keeps following the rules it was opened under rather than suddenly
+  switching mid-trade. The VWAP trail/exit (`_session_vwap` in `cycle.py`) checks the live
+  tick price against VWAP-so-far every cycle, not only on a completed bar's close — a
+  deliberate simplification vs. the backtest's bar-close-only check, the same kind of
+  live/backtest gap already documented for I2 in `docs/STRATEGY.md`.
+- Covered by mocked logic-path tests (entry, +1R partial, +2R partial, VWAP momentum-loss
+  exit, and a regression check that `skip_opening_trap` is unaffected) before this was
+  activated — not a live-market test. The very first real signal under this mode is still
+  the actual first test of the live wiring.
+
+`bot.py` (the manual single-symbol check/entry tool) was **not** updated — it still only
+knows `skip_opening_trap`'s filters. It's a manual utility, not part of the automated
+`cycle.py` loop that runs on a schedule.
