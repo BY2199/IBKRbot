@@ -1,0 +1,2 @@
+strategy,days,trades,win_rate_pct,net_pnl_usd,avg_pnl_usd,avg_r,profit_factor,max_drawdown_usd,worst_losing_streak,commissions_usd,exit_reasons,trades_by_symbol,days_with_3_trades
+"Skip Opening Trap (live config, broad universe, max 3/day)",60,5,40.0,59.56,11.91,0.22,1.64,-92.44,3,13.2,"{'end_of_day': 2, 'stop_breakeven_or_trail': 2, 'stop_initial': 1}","{'FORM': 1, 'ONTO': 1, 'DIOD': 1, 'FWRD': 1, 'NWL': 1}",0
