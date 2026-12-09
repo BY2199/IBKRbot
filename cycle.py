@@ -224,6 +224,28 @@ def _unrealized_pnl(positions):
     return total
 
 
+def _static_disqualify_reason(mode, reasons):
+    """A reason string if `reasons` (from either filter module's check, always computed
+    before the live entry-trigger/OR-state check) already shows a permanent, same-day
+    failure -- D2/trend, D5/ema-trend, and ADR, all derived purely from daily_levels()
+    (fixed until tomorrow's cache reset), plus the gap once computed from today's first
+    RTH bar's open (fixed for the rest of the day once the regular session has opened) --
+    or None if still worth rechecking next cycle. D1 (prior-day-high) and V1 (price range)
+    are deliberately excluded: both compare against today's live, still-moving price, so a
+    candidate failing them now could legitimately pass later in the session."""
+    if not reasons.get("D2_above_200d_sma", True):
+        return "D2_above_200d_sma"
+    adr_key = "V3_adr_pct" if mode == "orb_vwap" else "D4_adr_pct"
+    if not reasons.get(adr_key, True):
+        return f"{adr_key} (adr={reasons.get('adr_pct_value')})"
+    if mode != "orb_vwap" and not reasons.get("D5_ema_trend", True):
+        return "D5_ema_trend"
+    gap_key = "V2_gap_pct" if mode == "orb_vwap" else "D3_gap_pct"
+    if "gap_pct_value" in reasons and not reasons.get(gap_key, True):
+        return f"{gap_key} (gap={reasons.get('gap_pct_value')}%)"
+    return None
+
+
 def look_for_entries(ib):
     positions = state.load_positions()
     today_str = time_gate.today_et_date_str()
@@ -260,6 +282,8 @@ def look_for_entries(ib):
         return
 
     entered_today = state.symbols_entered_today(today_str)
+    disqualified = state.load_static_disqualified(today_str, STRATEGY_MODE)
+    disqualified_changed = False
     if STRATEGY_MODE != "orb_vwap":
         min_gap_pct = config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
         min_adr_pct = config.STRATEGY["entry_filters"]["D4_adr_pct"]["min_adr_pct"]
@@ -273,9 +297,15 @@ def look_for_entries(ib):
             continue
         if symbol.upper() in entered_today:
             continue  # one entry per symbol per day: never re-buy after a stop-out
+        if symbol in disqualified:
+            continue  # already failed a same-day-fixed filter earlier today -- no fetch at all
 
         try:
             levels = marketdata.daily_levels(symbol)
+            if not levels:
+                disqualified[symbol] = "insufficient daily history (<200 sessions)"
+                disqualified_changed = True
+                continue
             rth_today = filters.today_rth_bars(marketdata.intraday_bars(symbol, include_premarket=False))
             if rth_today.empty:
                 log(f"{symbol}: no bars today yet")
@@ -287,6 +317,12 @@ def look_for_entries(ib):
                 # yet -- same optimization as skip_opening_trap below.
                 cheap = filters_orb_vwap.check_entry_vwap(
                     levels, rth_today, float(rth_today["close"].iloc[-1]), ORB_VWAP_CFG, now, require_rvol=False)
+                reason = _static_disqualify_reason(STRATEGY_MODE, cheap.reasons)
+                if reason:
+                    disqualified[symbol] = reason
+                    disqualified_changed = True
+                    log(f"{symbol}: disqualified for the rest of today ({reason})")
+                    continue
                 setup = cheap.reasons.get("setup", {})
                 if setup.get("state") not in ("broken_out", "pullback_reclaimed"):
                     log(f"{symbol}: {setup.get('state', 'no data')} "
@@ -309,6 +345,12 @@ def look_for_entries(ib):
                                              min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
                                              require_range_check=REQUIRE_RANGE_CHECK,
                                              require_chase_check=REQUIRE_CHASE_CHECK)
+                reason = _static_disqualify_reason(STRATEGY_MODE, result.reasons)
+                if reason:
+                    disqualified[symbol] = reason
+                    disqualified_changed = True
+                    log(f"{symbol}: disqualified for the rest of today ({reason})")
+                    continue
                 orb = result.reasons.get("orb", {})
                 if orb.get("state") not in ("broken_out", "retest_held"):
                     log(f"{symbol}: {orb.get('state', 'no data')} "
@@ -362,6 +404,8 @@ def look_for_entries(ib):
             available_cash -= pos["entry_price"] * pos["quantity_remaining"]
         state.save_positions(positions)  # save after every entry, not just at the end
 
+    if disqualified_changed:
+        state.save_static_disqualified(today_str, STRATEGY_MODE, disqualified)
     state.save_positions(positions)
 
 
