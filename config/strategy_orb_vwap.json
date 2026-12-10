@@ -1,16 +1,16 @@
 {
   "name": "orb_vwap_momentum",
-  "description": "UNWIRED scaffold (same status as config/strategy_swing.json) -- not read by cycle.py. A second day-trading strategy synthesized from publicly-documented momentum/gap-trading practice (opening-range breakout, VWAP as the volume-weighted confirmation/trailing level, scaled profit-taking) rather than adapted from the live 'Skip Opening Trap' config. See docs/STRATEGY_ORB_VWAP.md for the full spec and backtest/run_backtest_orb_vwap.py for how it's tested.",
+  "description": "Live on the VM since 2026-12-09, selected via STRATEGY_MODE=orb_vwap in .env (cycle.py defaults to skip_opening_trap if unset). A second day-trading strategy synthesized from publicly-documented momentum/gap-trading practice (opening-range breakout, VWAP as the volume-weighted confirmation/trailing level, scaled profit-taking) rather than adapted from the live 'Skip Opening Trap' config. See docs/STRATEGY_ORB_VWAP.md for the full spec and backtest/run_backtest_orb_vwap.py for how it's tested.",
   "direction": "long_only",
   "entry_filters": {
     "V1_price_range": {
-      "description": "Price must be within this band -- too low and spreads/manipulation risk dominate, too high and position sizing gets awkward at this account size.",
+      "description": "Price must be within this band -- too low and spreads/manipulation risk dominate, too high and position sizing gets awkward at this account size. max_price_usd narrowed 200->20 on 2026-12-10 per user request, after a backtest (gap>=2%/ADR>=4%/RVOL>=3x/$2-$20 vs the live $2-$200 band) showed the $2-$20 band alone on a 60-trading-day sample: 12 trades, 75% win rate, +$401.93 net P&L, profit factor 4.99, $0 max drawdown -- vs the live config's -$65.58/50%/0.83 on the Nov-1-on subset of the same data. A $2-$30 band was also tested and came out worse (14 trades, profit factor 3.55, -$45.41 drawdown) than $2-$20, so $20 was kept as the cap rather than $30. Caveat carried into this change: only 12 trades in 60 days is a thin sample for a strategy this selective -- treat this as a promising forward-test candidate, not a proven edge.",
       "min_price_usd": 2,
-      "max_price_usd": 200
+      "max_price_usd": 20
     },
     "V2_gap_pct": {
-      "description": "Gap from prior close >= this percent, re-verified from yfinance bars (same mechanism as the live strategy's D3, tighter threshold).",
-      "min_gap_pct": 4.0
+      "description": "Gap from prior close >= this percent, re-verified from yfinance bars (same mechanism as the live strategy's D3). Lowered 4.0->2.0 on 2026-12-10 per user request, backtested together with the V1 price-range narrowing above (see that note for the numbers) -- loosening the gap floor while narrowing the price band to $2-$20 is what produced the better win-rate/profit-factor result, not either change alone.",
+      "min_gap_pct": 2.0
     },
     "V3_adr_pct": {
       "description": "Average Daily Range % over lookback_days >= this value (reuses marketdata.daily_levels' adr_pct, same field the live strategy's D4 uses). Lowered from 5.0 to 4.0 on 2026-12-09 per user request -- now equal to the live strategy's D4 threshold rather than tighter than it.",
