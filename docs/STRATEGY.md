@@ -4,6 +4,32 @@ Adapted from humbledtrader.com's "AI Trading Bot with Claude Code and Interactiv
 Brokers" post. Long-only, 5-minute timeframe. All filters in `config/strategy.json`
 must pass to enter.
 
+## Choosing the strategy: `STRATEGY_MODE`
+
+One `.env` setting, `STRATEGY_MODE`, picks which entry strategy `cycle.py` runs (read in
+`src/config.py`; any other value stops the bot at startup):
+
+| `STRATEGY_MODE` | Entry | Exits (`cycle.py` `manage_positions`) | Spec |
+|---|---|---|---|
+| `skip_opening_trap` (default if unset) | Opening-range breakout + retest, described in this file | +0.75R partial, breakeven at +1R, then trail | `config/strategy.json`, `src/filters.py` |
+| `orb_vwap` | ORB + VWAP momentum | +1R sell half and stop to breakeven, +2R sell half the rest and stop to +1R, then exit the runner below session VWAP | `config/strategy_orb_vwap.json`, `src/filters_orb_vwap.py`, [`docs/STRATEGY_ORB_VWAP.md`](STRATEGY_ORB_VWAP.md) |
+| `smart_money` | Big-money inflow bar, 4% stop (see below) | Same as `skip_opening_trap` | `config/strategy_smart_money.json`, `src/filters_smart_money.py` |
+
+Each new position records the mode it was entered under (`strategy` in
+`state/positions.json`), and `manage_positions` picks exits from that field, not from the
+current setting. So switching modes mid-position keeps the open position on the exits it
+was entered with. Positions saved before this field existed are treated as
+`skip_opening_trap`.
+
+All three share the watchlist, entry window, sizing, max trades/day, one entry per symbol
+per day, the daily loss limit and end-of-day force-close.
+
+**Same-day disqualify cache.** A symbol that fails a check that can't change again today
+(prior close vs 200-day SMA, D5 EMA trend, ADR, today's gap, or under 200 days of history)
+is written to `state/static_disqualified_cache.json`, keyed by date and mode. Later cycles
+that day skip it without fetching any data. The cache clears the next day, and changing
+the mode starts a fresh one.
+
 ## Entry filters
 
 | Code | Rule | How it's checked here |
@@ -64,9 +90,10 @@ yfinance (unofficial, breaks periodically) entirely.
 
 ## Alternative entry: Smart Money (4% stop)
 
-Added 2026-12-11. Off unless `.env` sets `ENTRY_STRATEGY=smart_money` (default `orb` runs
-the opening-range breakout above). Only the entry changes: watchlist, entry window,
-sizing, exits, max trades/day and the daily loss limit are shared.
+Added 2026-12-11. Runs when `.env` sets `STRATEGY_MODE=smart_money` (the live paper bot
+on the `ibkr-bot` VM has used it since 2026-12-11). Only the entry changes: watchlist,
+entry window, sizing, exits, max trades/day and the daily loss limit are shared with
+`skip_opening_trap`.
 
 - **Big-money bar:** a 5-minute bar with at least 3x the average volume of that same
   time slot over the prior 14 sessions. There's no order-size data, so this volume test
