@@ -36,12 +36,13 @@ MAX_RISK_PER_TRADE_PCT = _env_float("MAX_RISK_PER_TRADE_PCT", 1.0)
 MAX_POSITION_PCT_OF_NAV = _env_float("MAX_POSITION_PCT_OF_NAV", 10.0)
 MAX_DAILY_LOSS_PCT = _env_float("MAX_DAILY_LOSS_PCT", 3.0)
 SWING_MODE = _env_bool("SWING_MODE", False)
-# Which day-trading entry strategy cycle.py runs (added 2026-12-11): "orb" = the opening-range
-# breakout in config/strategy.json (default, unchanged), "smart_money" = the big-money-inflow
-# strategy in config/strategy_smart_money.json. Exits and risk limits are shared.
-ENTRY_STRATEGY = os.environ.get("ENTRY_STRATEGY", "orb").strip().lower()
-if ENTRY_STRATEGY not in ("orb", "smart_money"):
-    raise RuntimeError(f"ENTRY_STRATEGY must be 'orb' or 'smart_money', got {ENTRY_STRATEGY!r}")
+
+STRATEGY_MODE = os.environ.get("STRATEGY_MODE", "skip_opening_trap").strip()
+if STRATEGY_MODE not in ("skip_opening_trap", "orb_vwap", "smart_money"):
+    raise RuntimeError(
+        f"Unknown STRATEGY_MODE={STRATEGY_MODE!r} in .env -- expected 'skip_opening_trap' "
+        f"(default, docs/STRATEGY.md), 'orb_vwap' (docs/STRATEGY_ORB_VWAP.md) or "
+        f"'smart_money' (config/strategy_smart_money.json, added 2026-12-11).")
 
 if not PAPER_TRADING and IBKR_PORT in (4002, 7497):
     raise RuntimeError(
@@ -61,8 +62,9 @@ def _load_json(path):
 
 
 STRATEGY = _load_json("config/strategy.json")
-SETTINGS = _load_json("config/settings.json")
+STRATEGY_ORB_VWAP = _load_json("config/strategy_orb_vwap.json")
 STRATEGY_SMART_MONEY = _load_json("config/strategy_smart_money.json")
+SETTINGS = _load_json("config/settings.json")
 
 STATE_DIR = ROOT / "state"
 LOG_DIR = ROOT / "logs"

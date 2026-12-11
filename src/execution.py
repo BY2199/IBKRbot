@@ -67,6 +67,7 @@ def enter_position(ib, contract, symbol, qty, est_price, initial_stop, note, log
         f"({'estimate' if fill_pending else 'fill'}; quote was {est_price:.2f}), stop {initial_stop:.2f}")
 
     return {
+        "strategy": "skip_opening_trap",
         **(extra or {}),
         "contract_id": contract.conId,
         "entry_price": entry_price,
@@ -79,6 +80,7 @@ def enter_position(ib, contract, symbol, qty, est_price, initial_stop, note, log
         "original_quantity": stop_qty,
         "entry_commission": entry_commission,
         "partial_taken": False,
+        "partial2_taken": False,
         "breakeven_reached": False,
         "stop_order_id": stop_trade.order.orderId,
         "entry_time_et": now,

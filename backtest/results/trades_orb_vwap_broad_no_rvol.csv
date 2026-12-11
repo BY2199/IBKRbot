@@ -1,0 +1,75 @@
+strategy,date,symbol,entry_time,entry,stop,qty,risk_usd,pnl_usd,r_multiple,exit_reason,exits
+ORB + VWAP Momentum (broad universe),2026-09-15,P,10:05,99.875,96.99,20,57.7,-60.29,-1.04,stop_initial,10:25 20@96.97 stop_initial
+ORB + VWAP Momentum (broad universe),2026-09-15,INDP,11:20,3.6053,3.2,246,99.71,8.61,0.09,end_of_day,15:50 246@3.65 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-17,AUGO,09:55,91.6983,89.63,21,43.44,-46.01,-1.06,stop_initial,12:15 21@89.61 stop_initial
+ORB + VWAP Momentum (broad universe),2026-09-17,TWST,09:55,158.0616,149.99,12,96.86,-5.24,-0.05,end_of_day,15:50 12@157.81 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-17,SITM,10:10,199.9033,190.95,10,89.53,-30.19,-0.34,end_of_day,15:50 10@197.10 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-18,MARA,09:50,12.4525,12.04,160,66.0,92.28,1.4,end_of_day,12:15 80@12.86 partial_1R; 14:20 40@13.27 partial_2R; 15:50 40@13.23 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-18,SBET,09:50,8.8218,8.57,226,56.9,81.92,1.44,end_of_day,10:40 113@9.07 partial_1R; 15:15 57@9.32 partial_2R; 15:50 56@9.35 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-18,ASST,10:25,30.206,29.32,66,58.48,-1.02,-0.02,end_of_day,15:50 66@30.22 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-21,AXTI,09:50,75.5095,72.76,26,71.49,94.45,1.32,end_of_day,10:10 13@78.24 partial_1R; 10:25 7@80.99 partial_2R; 15:50 6@79.66 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-21,MRNA,09:55,165.6781,159.05,12,79.54,79.27,1.0,end_of_day,13:40 6@172.27 partial_1R; 15:50 6@172.85 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-21,GRAL,10:10,102.7305,91.99,9,96.66,43.41,0.45,end_of_day,15:50 9@107.80 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-21,INTC,10:20,120.4941,114.92,16,89.19,22.46,0.25,end_of_day,15:50 16@122.04 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-21,UMAC,10:30,24.6549,23.85,81,65.2,-36.2,-0.56,end_of_day,15:50 81@24.24 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-22,BFLY,09:50,8.9818,8.34,155,99.48,119.85,1.2,end_of_day,11:10 78@9.62 partial_1R; 15:50 77@9.93 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-29,AXTI,09:55,80.6161,75.57,19,95.88,-54.29,-0.57,end_of_day,15:50 19@77.87 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-29,IOVA,10:00,13.7427,12.77,102,99.22,90.24,0.91,end_of_day,12:25 51@14.71 partial_1R; 15:50 51@14.61 end_of_day
+ORB + VWAP Momentum (broad universe),2026-09-30,FORM,09:50,146.7393,140.13,13,85.92,32.52,0.38,end_of_day,15:50 13@149.41 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-02,VSH,09:50,36.6558,35.49,54,62.95,62.98,1.0,end_of_day,10:35 27@37.81 partial_1R; 15:50 27@37.95 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-02,MBX,10:15,60.8322,56.89,25,98.55,-63.55,-0.64,end_of_day,15:50 25@58.38 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-02,AVR,10:30,7.9816,7.69,250,72.9,-67.99,-0.93,end_of_day,15:50 250@7.72 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-05,PURR,10:15,12.9726,12.42,154,85.1,-12.24,-0.14,end_of_day,15:50 154@12.91 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-06,CTVA,09:50,13.5827,12.84,134,99.52,33.91,0.34,end_of_day,15:50 134@13.85 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-06,CGEM,11:05,17.3035,16.44,115,99.3,-102.45,-1.03,stop_initial,13:30 115@16.43 stop_initial
+ORB + VWAP Momentum (broad universe),2026-10-08,ECO,09:50,93.5287,91.5,21,42.6,16.89,0.4,end_of_day,15:50 21@94.44 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-09,FSLY,10:05,27.7856,26.53,71,89.14,93.09,1.04,end_of_day,11:05 36@29.04 partial_1R; 15:50 35@29.25 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-09,VSAT,10:15,74.2148,70.43,26,98.41,-74.46,-0.76,end_of_day,15:50 26@71.44 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-19,SNDK,09:50,174.8668,169.69,11,56.95,-25.87,-0.45,end_of_day,15:50 11@172.72 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-19,COHU,10:25,54.1208,52.33,36,64.47,6.02,0.09,end_of_day,15:50 36@54.35 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-19,MXL,10:45,77.8606,75.16,25,67.51,31.4,0.47,stop_initial,11:35 13@80.55 partial_1R; 13:40 12@77.84 stop_initial
+ORB + VWAP Momentum (broad universe),2026-10-22,EVER,10:55,23.7948,22.83,84,81.04,-9.51,-0.12,end_of_day,15:50 84@23.71 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-23,RHI,11:10,45.3391,41.93,29,98.86,42.51,0.43,end_of_day,15:50 29@46.88 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-28,HRI,10:00,166.0032,160.95,12,60.64,-2.04,-0.03,end_of_day,15:50 12@166.02 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-29,MAX,10:20,14.4729,13.27,83,99.84,-43.34,-0.43,end_of_day,15:50 83@13.98 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-29,PBF,10:40,76.9354,72.88,24,97.33,-57.41,-0.59,end_of_day,15:50 24@74.64 end_of_day
+ORB + VWAP Momentum (broad universe),2026-10-29,PURR,11:10,11.3973,10.76,156,99.42,96.94,0.98,end_of_day,11:55 78@12.03 partial_1R; 15:50 78@12.05 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-03,EVER,10:15,27.4355,25.01,41,99.44,63.55,0.64,end_of_day,15:50 41@29.04 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-04,DUOL,10:00,165.8282,156.99,11,97.22,49.36,0.51,stop_breakeven_or_locked,10:15 6@174.63 partial_1R; 14:40 5@165.80 stop_breakeven_or_locked
+ORB + VWAP Momentum (broad universe),2026-11-05,EPAM,09:55,161.8824,154.09,12,93.51,37.57,0.4,end_of_day,15:50 12@165.20 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-06,HNST,09:50,4.861,4.62,411,99.04,-101.62,-1.03,stop_initial,10:35 411@4.62 stop_initial
+ORB + VWAP Momentum (broad universe),2026-11-06,FROG,10:00,97.8896,89.31,11,94.38,30.69,0.33,end_of_day,15:50 11@100.88 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-06,XERS,10:50,14.2228,13.52,140,98.4,105.08,1.07,end_of_day,14:25 70@14.94 partial_1R; 15:50 70@15.06 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-09,AUGO,09:50,84.4969,81.72,23,63.87,23.93,0.37,end_of_day,15:50 23@85.63 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-09,CNH,09:50,12.4275,12.14,160,46.0,60.89,1.32,stop_breakeven_or_locked,10:00 80@12.71 partial_1R; 10:40 40@13.00 partial_2R; 15:35 40@12.92 stop_breakeven_or_locked
+ORB + VWAP Momentum (broad universe),2026-11-09,UAL,10:35,120.7842,117.49,16,52.71,-9.69,-0.18,end_of_day,15:50 16@120.32 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-09,ULCC,10:55,8.2516,7.82,231,99.71,13.2,0.13,end_of_day,15:50 231@8.32 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-09,TLS,11:10,6.2412,5.72,191,99.56,122.83,1.23,end_of_day,14:25 96@6.76 partial_1R; 15:50 95@7.04 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-10,ASX,09:55,36.3973,35.09,54,70.59,-73.17,-1.04,stop_initial,11:45 54@35.08 stop_initial
+ORB + VWAP Momentum (broad universe),2026-11-11,AZTA,10:20,47.8996,43.66,23,97.51,25.18,0.26,end_of_day,15:50 23@49.09 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-11,P,10:30,109.5669,106.35,18,57.9,-51.31,-0.89,end_of_day,15:50 18@106.84 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-11,ASX,10:50,37.9476,37.01,52,48.75,-8.19,-0.17,end_of_day,15:50 52@37.83 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-11,HPE,10:55,51.2704,49.79,39,57.73,-31.47,-0.55,end_of_day,15:50 39@50.52 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-13,PRME,10:00,4.2008,4.01,476,90.84,56.98,0.63,end_of_day,12:20 238@4.39 partial_1R; 15:50 238@4.26 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-19,NTSK,09:50,25.8552,24.24,61,98.53,-68.09,-0.69,end_of_day,15:50 61@24.78 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-19,P,09:50,112.4425,103.49,11,98.48,-64.01,-0.65,end_of_day,15:50 11@106.82 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-23,KYMR,09:50,148.7347,135.94,7,89.56,8.02,0.09,end_of_day,15:50 7@150.19 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-23,ABSI,10:25,8.5417,8.26,234,65.92,-14.7,-0.22,end_of_day,15:50 234@8.49 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-23,TWST,10:25,115.3931,111.42,17,67.54,-70.12,-1.04,stop_initial,12:05 17@111.40 stop_initial
+ORB + VWAP Momentum (broad universe),2026-11-24,ANF,10:05,173.8598,156.57,5,86.45,-28.27,-0.33,end_of_day,15:50 5@168.65 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-24,INSM,10:05,170.5641,170.23,11,3.68,-6.25,-1.7,stop_initial,11:15 11@170.20 stop_initial
+ORB + VWAP Momentum (broad universe),2026-11-27,SHOP,10:40,142.2884,138.59,14,51.78,-17.48,-0.34,end_of_day,12:50 14@141.20 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-30,NLST,09:50,5.221,4.83,255,99.72,98.4,0.99,end_of_day,13:40 128@5.61 partial_1R; 15:50 127@5.63 end_of_day
+ORB + VWAP Momentum (broad universe),2026-11-30,SLS,09:50,14.6029,13.96,136,87.44,-90.02,-1.03,stop_initial,10:45 136@13.96 stop_initial
+ORB + VWAP Momentum (broad universe),2026-11-30,LIND,11:00,40.4981,40.25,49,12.16,-1.03,-0.09,end_of_day,15:50 49@40.52 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-01,NEO,10:00,17.3635,16.61,115,86.65,39.8,0.46,stop_initial,11:30 58@18.11 partial_1R; 15:15 57@17.36 stop_initial
+ORB + VWAP Momentum (broad universe),2026-12-02,IRWD,09:50,6.0612,5.59,212,99.9,-5.89,-0.06,end_of_day,15:50 212@6.04 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-02,NWL,09:50,6.7313,6.33,249,99.94,78.59,0.79,end_of_day,11:15 125@7.13 partial_1R; 15:50 124@6.99 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-03,SAIL,09:55,25.6376,24.52,78,87.17,114.45,1.31,end_of_day,12:10 39@26.75 partial_1R; 15:50 39@27.54 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-03,LSCC,10:00,147.9896,137.99,10,100.0,-47.08,-0.47,end_of_day,15:50 10@143.50 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-03,S,10:30,27.4855,26.44,72,75.28,-62.02,-0.82,end_of_day,15:50 72@26.65 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-03,VSAT,10:30,78.1153,74.49,25,90.63,-72.21,-0.8,end_of_day,15:50 25@75.31 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-03,FTNT,10:40,166.4132,158.33,12,97.0,-28.91,-0.3,end_of_day,15:50 12@164.19 end_of_day
+ORB + VWAP Momentum (broad universe),2026-12-07,SHOP,09:55,155.6861,148.47,12,86.59,-89.15,-1.03,stop_initial,13:40 12@148.44 stop_initial
+ORB + VWAP Momentum (broad universe),2026-12-07,ATEN,10:35,37.7576,36.44,52,68.51,-71.09,-1.04,stop_initial,15:00 52@36.43 stop_initial
+ORB + VWAP Momentum (broad universe),2026-12-08,CHTR,10:20,177.0334,166.66,9,93.36,3.84,0.04,end_of_day,15:50 9@177.70 end_of_day
