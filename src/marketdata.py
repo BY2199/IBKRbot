@@ -75,6 +75,18 @@ def intraday_bars(symbol: str, include_premarket: bool) -> pd.DataFrame:
     return _lower_cols(df)
 
 
+def intraday_history(symbol: str, period: str = "30d") -> pd.DataFrame:
+    """Regular-session 5-minute bars for the last `period` (today included), oldest first.
+    Used by the smart-money strategy for today's bars and its per-time-slot average volume
+    in one fetch (14 prior sessions needed; 30 calendar days covers that with holidays)."""
+    df = _lower_cols(yf.Ticker(symbol).history(period=period, interval="5m", prepost=False,
+                                                auto_adjust=False))
+    if df.empty:
+        return df
+    hhmm = df.index.strftime("%H:%M")
+    return df[(hhmm >= "09:30") & (hhmm < "16:00")]
+
+
 def premarket_high(symbol: str):
     """Today's premarket session high (5-minute bars before 09:30 ET), or None if there's
     no premarket data today. Used for I1 (added 2026-12-02 per user request): price must

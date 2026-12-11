@@ -12,7 +12,7 @@ import math
 import sys
 from datetime import datetime
 
-from src import config, state, time_gate, filters, sizing, ibkr, marketdata, execution, exits, gateway_watch
+from src import config, state, time_gate, filters, filters_smart_money, sizing, ibkr, marketdata, execution, exits, gateway_watch
 
 MIN_RVOL = config.STRATEGY["entry_filters"]["I3_relative_volume"]["min_relative_volume"]
 RVOL_LOOKBACK_DAYS = config.STRATEGY["entry_filters"]["I3_relative_volume"].get("lookback_days", 20)
@@ -158,6 +158,81 @@ def _unrealized_pnl(positions):
     return total
 
 
+def _evaluate_orb(symbol):
+    """Opening-range breakout entry check (config/strategy.json). Returns
+    (FilterResult that passed, current_price) or None."""
+    min_gap_pct = config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
+    min_adr_pct = config.STRATEGY["entry_filters"]["D4_adr_pct"]["min_adr_pct"]
+    orb_cfg = config.STRATEGY["entry_trigger"]
+    levels = marketdata.daily_levels(symbol)
+    rth_today = filters.today_rth_bars(marketdata.intraday_bars(symbol, include_premarket=False))
+    if rth_today.empty:
+        log(f"{symbol}: no bars today yet")
+        return None
+    now = time_gate.now_et()
+    # Cheap first pass on the latest (still forming) bar's close; only a stock whose
+    # setup is ready gets a fresh 1-minute quote and the volume check.
+    result = filters.check_entry(levels, rth_today, float(rth_today["close"].iloc[-1]),
+                                 min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
+                                 require_range_check=REQUIRE_RANGE_CHECK,
+                                 require_chase_check=REQUIRE_CHASE_CHECK)
+    orb = result.reasons.get("orb", {})
+    if orb.get("state") not in ("broken_out", "retest_held"):
+        log(f"{symbol}: {orb.get('state', 'no data')} "
+            f"OR {orb.get('or_low')}-{orb.get('or_high')} gap={result.reasons.get('gap_pct_value')} "
+            f"adr={result.reasons.get('adr_pct_value')}")
+        return None
+
+    current_price = marketdata.current_price(symbol)
+    pm_high = marketdata.premarket_high(symbol)
+    result = filters.check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now,
+                                 min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2,
+                                 require_range_check=REQUIRE_RANGE_CHECK,
+                                 require_chase_check=REQUIRE_CHASE_CHECK)
+    if result.passed:
+        rvol, rvol_info = marketdata.relative_volume(symbol, RVOL_LOOKBACK_DAYS)
+        result = filters.apply_relative_volume(result, rvol, MIN_RVOL)
+        result.reasons["rvol_detail"] = rvol_info
+    log(f"{symbol}: {orb.get('state')}, price {current_price:.2f}: {result.reasons}")
+    if not result.passed:
+        return None
+    return result, current_price
+
+
+def _evaluate_smart_money(symbol):
+    """Smart Money (4% stop) entry check (config/strategy_smart_money.json, rules in
+    src/filters_smart_money.py). Returns (FilterResult that passed, current_price) or None."""
+    cfg = config.STRATEGY_SMART_MONEY["entry"]
+    levels = marketdata.daily_levels(symbol)
+    history = marketdata.intraday_history(symbol)
+    if history.empty:
+        log(f"{symbol}: no 5-minute data")
+        return None
+    today_str = time_gate.today_et_date_str()
+    now = time_gate.now_et()
+    today = history[history.index.strftime("%Y-%m-%d") == today_str]
+    completed = today[(today.index + filters.BAR) <= now]  # the last bar may still be forming
+    if completed.empty:
+        log(f"{symbol}: no completed bars today yet")
+        return None
+    slots = filters_smart_money.slot_avg_volumes(history, today_str, cfg["slot_lookback_days"])
+    # Cheap first pass on the signal bar's own close; only a live signal gets a fresh quote.
+    result = filters_smart_money.check_entry(levels, completed, slots,
+                                             float(completed["close"].iloc[-1]), cfg)
+    if not result.passed:
+        r = result.reasons
+        log(f"{symbol}: no smart-money signal on {completed.index[-1].strftime('%H:%M')} bar "
+            f"(vol={r.get('signal_bar_volume_x')}x clv={r.get('signal_bar_clv')} "
+            f"net_flow={r.get('big_net_flow_usd')} gap={r.get('gap_pct_value')})")
+        return None
+    current_price = marketdata.current_price(symbol)
+    result = filters_smart_money.check_entry(levels, completed, slots, current_price, cfg)
+    log(f"{symbol}: smart-money signal, price {current_price:.2f}: {result.reasons}")
+    if not result.passed:
+        return None
+    return result, current_price
+
+
 def look_for_entries(ib):
     positions = state.load_positions()
     today_str = time_gate.today_et_date_str()
@@ -194,9 +269,6 @@ def look_for_entries(ib):
         return
 
     entered_today = state.symbols_entered_today(today_str)
-    min_gap_pct = config.STRATEGY["entry_filters"]["D3_gap_pct"]["min_gap_pct"]
-    min_adr_pct = config.STRATEGY["entry_filters"]["D4_adr_pct"]["min_adr_pct"]
-    orb_cfg = config.STRATEGY["entry_trigger"]
 
     for cand in candidates:
         if trades_today >= config.MAX_TRADES_PER_DAY:
@@ -208,57 +280,37 @@ def look_for_entries(ib):
             continue  # one entry per symbol per day: never re-buy after a stop-out
 
         try:
-            levels = marketdata.daily_levels(symbol)
-            rth_today = filters.today_rth_bars(marketdata.intraday_bars(symbol, include_premarket=False))
-            if rth_today.empty:
-                log(f"{symbol}: no bars today yet")
+            evaluate = _evaluate_smart_money if config.ENTRY_STRATEGY == "smart_money" else _evaluate_orb
+            evaluated = evaluate(symbol)
+            if evaluated is None:
                 continue
-            now = time_gate.now_et()
-            # Cheap first pass on the latest (still forming) bar's close; only a stock whose
-            # setup is ready gets a fresh 1-minute quote and the volume check.
-            result = filters.check_entry(levels, rth_today, float(rth_today["close"].iloc[-1]),
-                                         min_gap_pct, orb_cfg, now, min_adr_pct, require_i2=REQUIRE_I2,
-                                         require_range_check=REQUIRE_RANGE_CHECK,
-                                         require_chase_check=REQUIRE_CHASE_CHECK)
-            orb = result.reasons.get("orb", {})
-            if orb.get("state") not in ("broken_out", "retest_held"):
-                log(f"{symbol}: {orb.get('state', 'no data')} "
-                    f"OR {orb.get('or_low')}-{orb.get('or_high')} gap={result.reasons.get('gap_pct_value')} "
-                    f"adr={result.reasons.get('adr_pct_value')}")
-                continue
-
-            current_price = marketdata.current_price(symbol)
-            pm_high = marketdata.premarket_high(symbol)
-            result = filters.check_entry(levels, rth_today, current_price, min_gap_pct, orb_cfg, now,
-                                         min_adr_pct, premarket_high=pm_high, require_i2=REQUIRE_I2,
-                                         require_range_check=REQUIRE_RANGE_CHECK,
-                                         require_chase_check=REQUIRE_CHASE_CHECK)
-            if result.passed:
-                rvol, rvol_info = marketdata.relative_volume(symbol, RVOL_LOOKBACK_DAYS)
-                result = filters.apply_relative_volume(result, rvol, MIN_RVOL)
-                result.reasons["rvol_detail"] = rvol_info
-            log(f"{symbol}: {orb.get('state')}, price {current_price:.2f}: {result.reasons}")
-            if not result.passed:
-                continue
+            result, current_price = evaluated
         except Exception as e:  # one bad symbol (yfinance hiccup) must not stop the others
             log(f"{symbol}: skipped, data error: {e!r}")
             continue
 
-        initial_stop = result.reasons["initial_stop"]  # opening-range low - 0.01
+        initial_stop = result.reasons["initial_stop"]  # ORB: range low - 0.01; smart money: entry - 4%
         qty = sizing.size_position(nav, current_price, initial_stop, available_cash=available_cash)
         if qty <= 0:
             log(f"{symbol}: sized to 0 shares (available cash ${available_cash:.2f}), skipping.")
             continue
 
         contract = ibkr.qualify_stock(ib, symbol)
-        orb = result.reasons["orb"]
-        note = (f"ORB breakout {orb.get('breakout_bar')} OR {orb['or_low']}-{orb['or_high']} "
-                f"gap={result.reasons.get('gap_pct_value')} rvol={result.reasons.get('rvol_value')}")
+        if config.ENTRY_STRATEGY == "smart_money":
+            r = result.reasons
+            note = (f"Smart money inflow bar vol={r['signal_bar_volume_x']}x clv={r['signal_bar_clv']} "
+                    f"net_flow=${r['big_net_flow_usd']:,} vwap={r['vwap_value']} gap={r['gap_pct_value']}")
+            extra = {"strategy": "smart_money"}
+        else:
+            orb = result.reasons["orb"]
+            note = (f"ORB breakout {orb.get('breakout_bar')} OR {orb['or_low']}-{orb['or_high']} "
+                    f"gap={result.reasons.get('gap_pct_value')} rvol={result.reasons.get('rvol_value')}")
+            extra = {"or_high": orb["or_high"], "or_low": orb["or_low"]}
         catalyst_info = state.load_premarket_catalyst(symbol, today_str)
         if catalyst_info and catalyst_info.get("catalyst"):
             note += f"; catalyst: {catalyst_info['catalyst']}"
         pos = execution.enter_position(ib, contract, symbol, qty, current_price, initial_stop, note, log,
-                                       extra={"or_high": orb["or_high"], "or_low": orb["or_low"]})
+                                       extra=extra)
         trades_today += 1
         if pos is not None:
             positions[symbol] = pos

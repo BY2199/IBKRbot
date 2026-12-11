@@ -62,6 +62,26 @@ yfinance (unofficial, breaks periodically) entirely.
 - Entry price is IBKR's actual average fill (the bot waits up to 15s for it; if it isn't seen, the estimate is used and corrected next cycle). A fill at or below the initial stop is sold immediately.
 - All orders are sent with `tif="DAY"` explicitly, to avoid IB Gateway warning 10349, which ib_async misreads as a cancellation.
 
+## Alternative entry: Smart Money (4% stop)
+
+Added 2026-12-11. Off unless `.env` sets `ENTRY_STRATEGY=smart_money` (default `orb` runs
+the opening-range breakout above). Only the entry changes: watchlist, entry window,
+sizing, exits, max trades/day and the daily loss limit are shared.
+
+- **Big-money bar:** a 5-minute bar with at least 3x the average volume of that same
+  time slot over the prior 14 sessions. There's no order-size data, so this volume test
+  stands in for real big-order flow.
+- **Entry:** prior close above the 200-day SMA, gap >= 3%, the bar that just closed is a
+  big-money inflow bar (closes in the top quarter of its range, CLV >= 0.5, and above
+  its open), big-money net flow since the open is positive, price above session VWAP.
+- **Stop:** 4% below entry. Chosen from 13 stop rules on Sep-Oct data, then checked on
+  November.
+
+Numbers: `config/strategy_smart_money.json`. Rules: `src/filters_smart_money.py`.
+Backtest: `backtest/run_backtest_smart_money.py` (calls the same rule code). Over 59 days
+it made 118 trades, 57.6% win rate, +$1,443, max drawdown -$252, against the ORB's 24
+trades, 66.7%, +$547, -$114 on the same test.
+
 ## Why IB Gateway + ib_async instead of the IBKR connector for execution
 
 The IBKR Claude connector's `create_order_instruction` only supports `MARKET`/`LIMIT`

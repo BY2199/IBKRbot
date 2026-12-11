@@ -36,6 +36,12 @@ MAX_RISK_PER_TRADE_PCT = _env_float("MAX_RISK_PER_TRADE_PCT", 1.0)
 MAX_POSITION_PCT_OF_NAV = _env_float("MAX_POSITION_PCT_OF_NAV", 10.0)
 MAX_DAILY_LOSS_PCT = _env_float("MAX_DAILY_LOSS_PCT", 3.0)
 SWING_MODE = _env_bool("SWING_MODE", False)
+# Which day-trading entry strategy cycle.py runs (added 2026-12-11): "orb" = the opening-range
+# breakout in config/strategy.json (default, unchanged), "smart_money" = the big-money-inflow
+# strategy in config/strategy_smart_money.json. Exits and risk limits are shared.
+ENTRY_STRATEGY = os.environ.get("ENTRY_STRATEGY", "orb").strip().lower()
+if ENTRY_STRATEGY not in ("orb", "smart_money"):
+    raise RuntimeError(f"ENTRY_STRATEGY must be 'orb' or 'smart_money', got {ENTRY_STRATEGY!r}")
 
 if not PAPER_TRADING and IBKR_PORT in (4002, 7497):
     raise RuntimeError(
@@ -56,6 +62,7 @@ def _load_json(path):
 
 STRATEGY = _load_json("config/strategy.json")
 SETTINGS = _load_json("config/settings.json")
+STRATEGY_SMART_MONEY = _load_json("config/strategy_smart_money.json")
 
 STATE_DIR = ROOT / "state"
 LOG_DIR = ROOT / "logs"
