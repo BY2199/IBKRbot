@@ -9,6 +9,7 @@ slot-average volumes from slot_avg_volumes() -- the same code cycle.py runs. Ent
 the signal bar's close plus slippage (the live bot uses a fresh quote right after).
 
 Usage: run_backtest_smart_money.py [--mult=3] [--clv=0.5] [--stop-pct=4]
+       [--max-vol=10|off] [--max-open=5|off] [--new-high=on|off] [--confirm=on|off]
 (defaults come from config/strategy_smart_money.json)
 
 Stop-rule comparison done 2026-12-11 before settling on 4% (see that config's
@@ -99,12 +100,18 @@ if __name__ == "__main__":
     cfg = dict(config.STRATEGY_SMART_MONEY["entry"])
     for a in sys.argv[1:]:
         key, _, val = a.lstrip("-").partition("=")
-        field = {"mult": "big_bar_volume_multiple", "clv": "min_clv", "stop-pct": "stop_pct"}.get(key)
+        if key in ("new-high", "confirm"):
+            cfg["require_new_high" if key == "new-high" else "confirm_bar"] = val.lower() not in ("0", "false", "off")
+            continue
+        field = {"mult": "big_bar_volume_multiple", "clv": "min_clv", "stop-pct": "stop_pct",
+                 "max-vol": "max_volume_multiple", "max-open": "max_above_open_pct"}.get(key)
         if field is None:
             sys.exit(f"unknown option {a}")
-        cfg[field] = float(val)
+        cfg[field] = None if val.lower() in ("none", "off") else float(val)
     trades, cands = run(cfg)
     suffix = f"smart_money_{cfg['big_bar_volume_multiple']:g}x_clv{cfg['min_clv']:g}_stop{cfg['stop_pct']:g}pct"
+    suffix += f"_maxvol{cfg.get('max_volume_multiple')}_maxopen{cfg.get('max_above_open_pct')}"
+    suffix += "_newhigh" * bool(cfg.get("require_new_high")) + "_confirm" * bool(cfg.get("confirm_bar"))
     summary, df = summarize(trades, cands, suffix=suffix)
     for k, v in summary.items():
         print(f"{k}: {v}")

@@ -101,13 +101,19 @@ entry window, sizing, exits, max trades/day and the daily loss limit are shared 
 - **Entry:** prior close above the 200-day SMA, gap >= 3%, the bar that just closed is a
   big-money inflow bar (closes in the top quarter of its range, CLV >= 0.5, and above
   its open), big-money net flow since the open is positive, price above session VWAP.
+- **Anti-trap checks** (added 2026-12-12): skip a signal bar with more than 10x normal
+  volume (a climax bar: often a blow-off top or a big holder selling into buyers), and
+  skip one that closes more than 5% above today's open (chasing). A later bar can still
+  qualify. Two more checks, new high of day and a confirming next bar, were tested and
+  left off; see `anti_trap_note` in the config.
 - **Stop:** 4% below entry. Chosen from 13 stop rules on Sep-Oct data, then checked on
   November.
 
 Numbers: `config/strategy_smart_money.json`. Rules: `src/filters_smart_money.py`.
-Backtest: `backtest/run_backtest_smart_money.py` (calls the same rule code). Over 59 days
-it made 118 trades, 57.6% win rate, +$1,443, max drawdown -$252, against the ORB's 24
-trades, 66.7%, +$547, -$114 on the same test.
+Backtest: `backtest/run_backtest_smart_money.py` (calls the same rule code). Over 59 days,
+with the anti-trap checks, it made 87 trades, 63.2% win rate, +$1,639, profit factor
+2.41, max drawdown -$190 (without them: 118 trades, 57.6%, +$1,443, PF 1.70, -$252),
+against the ORB's 24 trades, 66.7%, +$547, -$114 on the same test.
 
 ## Why IB Gateway + ib_async instead of the IBKR connector for execution
 
