@@ -32,6 +32,34 @@ def load_watchlist():
         return json.load(f)
 
 
+STATIC_DISQUALIFIED_FILE = STATE_DIR / "static_disqualified_cache.json"
+
+
+def load_static_disqualified(today_et_date_str, mode):
+    """Symbols already known today to fail a same-day-fixed entry filter (prior-day trend,
+    ADR, or today's gap -- none of which can change again before tomorrow resets
+    daily_levels_cache.json) -- {symbol: reason}. Keyed by date and strategy mode so a
+    stale day's disqualifications, or a different mode's (D2/ADR/gap thresholds differ
+    between skip_opening_trap and orb_vwap), never carry over. Lets cycle.py skip the
+    per-candidate intraday-bars/current-price/relative-volume fetches for a symbol already
+    proven out for the rest of today, instead of re-checking all ~40 watchlist names every
+    60-second cycle."""
+    try:
+        with open(STATIC_DISQUALIFIED_FILE) as f:
+            cache = json.load(f)
+    except FileNotFoundError:
+        return {}
+    if cache.get("date") != today_et_date_str or cache.get("mode") != mode:
+        return {}
+    return cache.get("disqualified", {})
+
+
+def save_static_disqualified(today_et_date_str, mode, disqualified):
+    _atomic_write_json(STATIC_DISQUALIFIED_FILE, {
+        "date": today_et_date_str, "mode": mode, "disqualified": disqualified,
+    })
+
+
 PENDING_EXITS_FILE = STATE_DIR / "pending_exits.json"
 
 # price = actual fill price; commission = this order's IBKR commission;

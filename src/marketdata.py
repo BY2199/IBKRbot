@@ -157,3 +157,22 @@ def current_price(symbol: str) -> float:
     if df.empty:
         raise RuntimeError(f"yfinance returned no recent data for {symbol}")
     return float(df["Close"].iloc[-1])
+
+
+def intraday_vwap(rth_today: pd.DataFrame) -> pd.Series:
+    """Session VWAP as of each regular-session 5-minute bar's close, for the
+    strategy_orb_vwap.json entry trigger (src/filters_orb_vwap.py). Pure computation on
+    bars already fetched by intraday_bars() -- no extra network call, no new data source.
+
+    VWAP resets at the start of the regular session (09:30 ET) each day, which is why the
+    caller passes only today's RTH bars, not the premarket ones -- premarket volume would
+    skew the VWAP away from how it's quoted everywhere (TradingView, most brokers) and
+    most momentum/VWAP-reclaim setups are defined against the RTH-only session VWAP.
+    Returns an empty Series if rth_today is empty.
+    """
+    if rth_today.empty:
+        return pd.Series(dtype=float)
+    typical = (rth_today["high"] + rth_today["low"] + rth_today["close"]) / 3
+    cum_pv = (typical * rth_today["volume"]).cumsum().astype(float)
+    cum_vol = rth_today["volume"].cumsum().astype(float).where(lambda s: s != 0)
+    return cum_pv / cum_vol

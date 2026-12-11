@@ -1,6 +1,6 @@
 {
   "name": "smart_money_4pct_stop",
-  "description": "Smart Money (4% stop): long-only day trade on the same daily watchlist as the ORB strategy, entered on a 'big-money inflow' 5-minute bar instead of an opening-range breakout. Added 2026-12-11 per user request. Selected with ENTRY_STRATEGY=smart_money in .env (default orb = the live Skip Opening Trap, unchanged). Rules and the big-money proxy are documented in src/filters_smart_money.py. Exits, sizing, max trades/day, entry window (09:50-11:30 ET) and the daily loss limit are shared with the ORB strategy.",
+  "description": "Smart Money (4% stop): long-only day trade on the same daily watchlist as the ORB strategy, entered on a 'big-money inflow' 5-minute bar instead of an opening-range breakout. Added 2026-12-11 per user request. Selected with STRATEGY_MODE=smart_money in .env (default skip_opening_trap = the original Skip Opening Trap ORB). Rules and the big-money proxy are documented in src/filters_smart_money.py. Exits, sizing, max trades/day, entry window (09:50-11:30 ET) and the daily loss limit are shared with the ORB strategy.",
   "direction": "long_only",
   "entry": {
     "min_gap_pct": 3.0,

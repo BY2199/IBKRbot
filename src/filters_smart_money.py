@@ -1,8 +1,8 @@
 """Entry rules for config/strategy_smart_money.json -- "Smart Money (4% stop)".
 
 Added 2026-12-11 per user request as a second day-trading strategy alongside the live
-opening-range breakout (src/filters.py). Selected with ENTRY_STRATEGY=smart_money in .env;
-the default (orb) is unchanged. Exits, sizing, time windows and the daily loss limit are
+opening-range breakout (src/filters.py). Selected with STRATEGY_MODE=smart_money in .env;
+the default (skip_opening_trap) is unchanged. Exits, sizing, time windows and the daily loss limit are
 shared with the ORB strategy (cycle.py manage_positions / force_close_all).
 
 There is no order-size (tick) data on 5-minute bars, so "big money" is a proxy:

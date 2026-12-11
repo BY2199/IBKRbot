@@ -1,0 +1,76 @@
+{
+  "name": "orb_vwap_momentum",
+  "description": "Live on the VM since 2026-12-09, selected via STRATEGY_MODE=orb_vwap in .env (cycle.py defaults to skip_opening_trap if unset). A second day-trading strategy synthesized from publicly-documented momentum/gap-trading practice (opening-range breakout, VWAP as the volume-weighted confirmation/trailing level, scaled profit-taking) rather than adapted from the live 'Skip Opening Trap' config. See docs/STRATEGY_ORB_VWAP.md for the full spec and backtest/run_backtest_orb_vwap.py for how it's tested.",
+  "direction": "long_only",
+  "entry_filters": {
+    "V1_price_range": {
+      "description": "Price must be within this band -- too low and spreads/manipulation risk dominate, too high and position sizing gets awkward at this account size. max_price_usd narrowed 200->20 on 2026-12-10 per user request, after a backtest (gap>=2%/ADR>=4%/RVOL>=3x/$2-$20 vs the live $2-$200 band) showed the $2-$20 band alone on a 60-trading-day sample: 12 trades, 75% win rate, +$401.93 net P&L, profit factor 4.99, $0 max drawdown -- vs the live config's -$65.58/50%/0.83 on the Nov-1-on subset of the same data. A $2-$30 band was also tested and came out worse (14 trades, profit factor 3.55, -$45.41 drawdown) than $2-$20, so $20 was kept as the cap rather than $30. Caveat carried into this change: only 12 trades in 60 days is a thin sample for a strategy this selective -- treat this as a promising forward-test candidate, not a proven edge.",
+      "min_price_usd": 2,
+      "max_price_usd": 20
+    },
+    "V2_gap_pct": {
+      "description": "Gap from prior close >= this percent, re-verified from yfinance bars (same mechanism as the live strategy's D3). Lowered 4.0->2.0 on 2026-12-10 per user request, backtested together with the V1 price-range narrowing above (see that note for the numbers) -- loosening the gap floor while narrowing the price band to $2-$20 is what produced the better win-rate/profit-factor result, not either change alone.",
+      "min_gap_pct": 2.0
+    },
+    "V3_adr_pct": {
+      "description": "Average Daily Range % over lookback_days >= this value (reuses marketdata.daily_levels' adr_pct, same field the live strategy's D4 uses). Lowered from 5.0 to 4.0 on 2026-12-09 per user request -- now equal to the live strategy's D4 threshold rather than tighter than it.",
+      "min_adr_pct": 4.0,
+      "lookback_days": 20
+    },
+    "V4_relative_volume": {
+      "description": "Relative volume >= this multiple: today's regular-session volume so far vs the average over the same opening stretch of the previous lookback_days sessions (reuses marketdata.relative_volume, same mechanism as the live strategy's I3). Lowered from 5.0 to 3.0 on 2026-12-09 per user request -- still tighter than the live config's 2x, but no longer the 5x extreme; see docs/STRATEGY_ORB_VWAP.md for how trade count/quality traded off between 2x/3x/5x on the broad-universe backtest.",
+      "min_relative_volume": 3.0,
+      "lookback_days": 20
+    },
+    "D1_above_prior_day_high": {
+      "description": "Current price above the prior trading day's high. Reused as-is from the live strategy's D1 -- same rationale."
+    },
+    "D2_above_200d_trend": {
+      "description": "Prior close above the 200-day SMA. Reused as-is from the live strategy's D2 -- same rationale."
+    },
+    "float_and_catalyst_note": "Not implemented: a float-shares filter and a news/catalyst check (both standard screens in momentum-trading writeups) have no data source wired into this bot today -- yfinance doesn't expose float, and there's no news feed connector. The IBKR screener may expose a float field (worth checking via get_screener_capabilities before adding); until then, V2/V3/V4 above (gap size + range + volume) are used as the mechanical proxy for 'this stock has a real catalyst behind it today', same stance the live strategy already takes."
+  },
+  "entry_trigger": {
+    "name": "orb_breakout_with_vwap_confirmation",
+    "opening_range": "high/low of the 09:30, 09:35, 09:40 ET 5-minute bars (first 15 minutes); never traded",
+    "path_a_breakout": "a completed 5-minute bar closes above the OR high AND above the session VWAP as of that bar (src/marketdata.intraday_vwap) -- the breakout needs volume-weighted conviction, not just a price poke",
+    "path_b_pullback_reclaim": "if a bar clears the OR high before VWAP has caught up, and a later bar's low touches within pullback_tolerance of VWAP without the close falling below the OR low, then a later bar closes back above both the OR high and VWAP -- enter on that reclaim bar",
+    "failed": "any completed bar after the first OR-high clear that closes below the OR low cancels the setup for the day",
+    "entry": "setup holding (state broken_out or pullback_reclaimed), price above the OR high, and not more than max_chase x OR height above it",
+    "initial_stop": "OR low - 0.01 (path A) or min(OR low, pullback bar's low) - 0.01 (path B)",
+    "pullback_tolerance": 0.05,
+    "max_chase": 1.0,
+    "max_range_pct": 10.0,
+    "check_interval": "same cadence as the live bot: evaluated every completed 5-minute bar"
+  },
+  "position_management": {
+    "initial_stop": "see entry_trigger.initial_stop",
+    "risk_unit": "entry_price - initial_stop (= 1R)",
+    "partial_1": {
+      "trigger": "+1R",
+      "action": "sell ceil(qty / 2)",
+      "then_move_stop_to": "entry_price (breakeven)"
+    },
+    "partial_2": {
+      "trigger": "+2R",
+      "action": "sell ceil(remaining_qty / 2) (i.e. roughly 1/4 of the original size)",
+      "then_move_stop_to": "entry_price + 1R (lock in the first R on the runner)"
+    },
+    "runner_trail": {
+      "after": "the +2R partial",
+      "action": "trail the stop up to (session VWAP - 0.01) each completed bar, never down; a completed bar closing below VWAP also exits the runner immediately (momentum-loss exit) regardless of the stop level",
+      "rationale": "VWAP is the reference institutional/algo desks actually trade around intraday -- closing below it on a momentum name is a standard 'the move is over' signal, used here in place of the live strategy's fixed 3-bar-swing-low trail"
+    },
+    "fills": "same convention as the live strategy -- entry_price is the actual average fill (waits up to 15s); a fill at/below the initial stop is sold immediately",
+    "no_failed_breakout_exit": "same stance as the live strategy (removed there 2026-11-27 after backtesting): the stop at the OR low / pullback low is the only exit for a failed setup, no extra exit just for dipping below the OR high"
+  },
+  "time_gate_et": {
+    "outside_hours": "before 09:45 (opening range forming), after the close, weekends, NYSE holidays",
+    "entries_allowed": ["09:50", "11:30"],
+    "force_close": ["15:51", "16:00"],
+    "early_close_days": "force close 12:51-13:00 ET",
+    "note": "identical window to the live strategy, so the two can be compared on the same trading days"
+  },
+  "re_entry": "each symbol is bought at most once per trading day; no re-entry after a stop-out or exit (same rule as the live strategy)",
+  "universe": "not yet defined separately -- backtest/run_backtest_orb_vwap.py reuses the same small fixed universe as backtest/run_backtest_live_config.py for a like-for-like comparison against the live strategy; going live would need its own IBKR screener query (see docs/SCREENER_SCAN.md) with V1-V4 as the saved-screener filters where IBKR exposes equivalents, same pattern as the live strategy's screener id 100."
+}
