@@ -1,0 +1,13 @@
+{
+  "name": "smart_money_4pct_stop",
+  "description": "Smart Money (4% stop): long-only day trade on the same daily watchlist as the ORB strategy, entered on a 'big-money inflow' 5-minute bar instead of an opening-range breakout. Added 2026-12-11 per user request. Selected with ENTRY_STRATEGY=smart_money in .env (default orb = the live Skip Opening Trap, unchanged). Rules and the big-money proxy are documented in src/filters_smart_money.py. Exits, sizing, max trades/day, entry window (09:50-11:30 ET) and the daily loss limit are shared with the ORB strategy.",
+  "direction": "long_only",
+  "entry": {
+    "min_gap_pct": 3.0,
+    "big_bar_volume_multiple": 3.0,
+    "slot_lookback_days": 14,
+    "min_clv": 0.5,
+    "stop_pct": 4.0
+  },
+  "backtest_note": "2026-12-11, backtest/run_backtest_smart_money.py over 59 days (2026-09-03..2026-11-25), same watchlist/sizing/exits/costs/max 3 per day as run_backtest_broad_universe_live_filters.py ($10k NAV, 1% risk, $2k cap). 4% stop: 118 trades, 57.6% win rate, +$1,443, profit factor 1.70, max drawdown -$252, 20 of 43 traded days lost money, worst trade -$88. ORB on the same test: 24 trades, 66.7%, +$547, PF 2.86, max drawdown -$114, 6 of 17 days lost money. Stop chosen from 13 rules on Sep-Oct only (4% had the best win rate there, 56.8%), then checked on November: 37 trades, 59.5% win rate, +$514. Stops under ~2% lost money (bar low -$180, VWAP +$257, 2% +$211); the uncapped day-low stop (median 4.8%, up to 18%) made +$1,349 but sold 65% of trades at the close. Caveats: 'big money' is a bar-volume proxy, not real order-size data; one 59-day period; ~2 trades/day means ~5x the ORB's commissions. Not validated on live data."
+}
